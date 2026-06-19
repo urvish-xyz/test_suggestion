@@ -1585,31 +1585,60 @@ var sct_refreshTimer=null;
 
 async function sct_fetchLivePrices(){
   var btn=document.querySelector('[onclick*="sct_fetchLivePrices"]');
-  if(btn){btn.textContent='⟳ Refreshing...';btn.disabled=true;}
+  if(btn){btn.textContent='⟳';btn.disabled=true;}
+  var symbols=[];
+  STORE.calls.forEach(function(c){if(c.stock_symbol&&symbols.indexOf(c.stock_symbol)<0)symbols.push(c.stock_symbol);});
+  if(!symbols.length){showToast('No calls to update.');if(btn){btn.textContent='🔄 Live';btn.disabled=false;}return;}
+
+  var prices=null;
+
+  // Try 1: Vercel API
   try{
-    var symbols=[];
-    STORE.calls.forEach(function(c){if(c.stock_symbol&&symbols.indexOf(c.stock_symbol)<0)symbols.push(c.stock_symbol);});
-    if(!symbols.length){showToast('No calls to update.');return;}
-    var resp=await fetch('/api/prices?symbols='+symbols.join(','));
-    if(!resp.ok)throw new Error('HTTP '+resp.status);
-    var prices=await resp.json();
-    var count=0,failCount=0;
-    symbols.forEach(function(sym){
-      var p=prices[sym];
-      if(p!==undefined&&p!==null){
-        STORE.calls.forEach(function(c){if(c.stock_symbol===sym){c.current_price=p;c.last_price_updated_at=new Date().toISOString();count++;}});
-      }else{failCount++;}
-    });
-    if(count)saveState();
-    document.getElementById('liveInfo').textContent='Updated '+new Date().toLocaleTimeString();
-    renderPage(currentNav);
-    showToast('Updated '+count+' call(s).'+(failCount?' ('+failCount+' unavailable)':''));
-  }catch(e){
-    showToast('Live fetch failed');
-    document.getElementById('liveInfo').textContent='Failed '+new Date().toLocaleTimeString();
-  }finally{
-    if(btn){btn.textContent='🔄 Live';btn.disabled=false;}
+    var r=await fetch('/api/prices?symbols='+symbols.join(','));
+    if(r.ok)prices=await r.json();
+  }catch(e){}
+
+  // Try 2: CORS proxy → Yahoo Finance quote API (GitHub Pages)
+  if(!prices){
+    try{
+      var symStr=symbols.map(function(s){return s+'.NS'}).join(',');
+      var yUrl='https://query1.finance.yahoo.com/v6/finance/quote?symbols='+symStr;
+      var proxyUrl='https://corsproxy.io/?'+encodeURIComponent(yUrl);
+      var ac=new AbortController();setTimeout(function(){ac.abort();},8000);
+      var r=await fetch(proxyUrl,{signal:ac.signal});
+      if(r.ok){
+        var d=await r.json();
+        if(d?.quoteResponse?.result){
+          prices={};
+          d.quoteResponse.result.forEach(function(item){
+            var sym=item.symbol.replace('.NS','');
+            prices[sym]=item.regularMarketPrice??null;
+          });
+          // Fill missing symbols as null
+          symbols.forEach(function(s){if(prices[s]===undefined)prices[s]=null;});
+        }
+      }
+    }catch(e){prices=null;}
   }
+
+  if(!prices){
+    document.getElementById('liveInfo').textContent='Live: off';
+    if(btn){btn.textContent='🔄 Live';btn.disabled=false;}
+    return;
+  }
+
+  var count=0,failCount=0;
+  symbols.forEach(function(sym){
+    var p=prices[sym];
+    if(p!==undefined&&p!==null){
+      STORE.calls.forEach(function(c){if(c.stock_symbol===sym){c.current_price=p;c.last_price_updated_at=new Date().toISOString();count++;}});
+    }else{failCount++;}
+  });
+  if(count)saveState();
+  document.getElementById('liveInfo').textContent='Updated '+new Date().toLocaleTimeString();
+  renderPage(currentNav);
+  if(count||failCount)showToast('Updated '+count+' call(s).'+(failCount?' ('+failCount+' unavailable)':''));
+  if(btn){btn.textContent='🔄 Live';btn.disabled=false;}
 }
 
 function sct_startLiveRefresh(){
