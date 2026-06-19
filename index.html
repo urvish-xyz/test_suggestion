@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
 :root{
   --bg:#0B0F14;
@@ -421,6 +422,19 @@ tr:hover td{background:rgba(255,255,255,0.02)}
 .page.active .stat-card:nth-child(4){animation-delay:.15s}
 .page.active .stat-card:nth-child(5){animation-delay:.2s}
 
+/* Performance */
+.perf-range.active{background:var(--gold)!important;color:var(--bg)!important}
+#perfCustomDates{display:none}
+#perfCustomDates.open{display:flex!important}
+#perfStats .stat-card .label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px}
+#perfStats .stat-card .value{font-size:22px;font-weight:600;font-family:var(--mono);margin-top:4px}
+#perfStats .stat-card .sub{font-size:11px;color:var(--text-soft);margin-top:2px}
+#perfTable th{color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+#perfTable td{padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+#perfTable tbody tr:hover{background:var(--bg-raise)}
+.perf-profit{color:var(--teal)}
+.perf-loss{color:var(--coral)}
+
 .price-input{
   padding:8px 12px;
   background:var(--bg-raise);
@@ -495,12 +509,14 @@ tr:hover td{background:rgba(255,255,255,0.02)}
     <a href="#" data-page="open-calls" onclick="navigate('open-calls');return false">&#9733; Open Calls</a>
     <a href="#" data-page="price-update" onclick="navigate('price-update');return false">&#9889; Price Update</a>
     <a href="#" data-page="history" onclick="navigate('history');return false">&#128214; History</a>
+    <a href="#" data-page="performance" onclick="navigate('performance');return false">&#128200; Performance</a>
     <a href="#" data-page="clients" onclick="navigate('clients');return false">&#128101; Clients</a>
     <a href="#" data-page="settings" onclick="navigate('settings');return false">&#9881; Settings</a>
   </nav>
   <div style="padding:12px 22px 0;border-top:1px solid var(--border)">
     <button class="btn btn-sm" onclick="sct_fetchLivePrices()" style="width:100%;justify-content:center;gap:6px">🔄 Live</button>
     <div id="liveInfo" style="font-size:10px;color:var(--text-dim);text-align:center;margin-top:5px;font-family:var(--mono);min-height:14px"></div>
+    <div id="alertInfo" style="font-size:10px;color:var(--text-dim);text-align:center;margin-top:2px;font-family:var(--mono);cursor:pointer" onclick="sct_toggleAlerts()" title="Click to toggle alerts">🔔 alerts on</div>
   </div>
   <div class="sidebar-foot">version v-1.10 <a href="https://www.instagram.com/oye_urvishh" target="_blank" style="color:var(--gold);text-decoration:none">@urvish.xyz</a></div>
 </div>
@@ -712,6 +728,46 @@ tr:hover td{background:rgba(255,255,255,0.02)}
     </div>
     <div id="histPerfNote" style="margin-bottom:10px;font-size:12px;color:var(--text-dim)"></div>
     <div class="table-wrap" id="histTableWrap"><div class="empty-state"><div class="icon">&#128214;</div>No closed calls yet.</div></div>
+  </div>
+</div>
+
+<div class="page" id="page-performance">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>analytics</p>
+    <h2 class="page-title">Performance</h2>
+    <p class="page-desc">Track record, win rate, and P&amp;L across any time period.</p>
+  </div>
+  <div class="card" style="padding:16px">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <button class="btn btn-sm perf-range" data-range="today">Today</button>
+      <button class="btn btn-sm perf-range" data-range="week">This Week</button>
+      <button class="btn btn-sm perf-range active" data-range="month">This Month</button>
+      <button class="btn btn-sm perf-range" data-range="year">This Year</button>
+      <button class="btn btn-sm perf-range" data-range="last-month">Last Month</button>
+      <button class="btn btn-sm perf-range" data-range="last-year">Last Year</button>
+      <button class="btn btn-sm perf-range" data-range="custom">Custom</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm" onclick="perfExportPDF()">&#128196; PDF</button>
+      <button class="btn btn-sm" onclick="perfExportExcel()">&#128202; Excel</button>
+    </div>
+    <div id="perfCustomDates" style="display:none;margin-top:10px;gap:10px;align-items:center">
+      <label style="font-size:12px;color:var(--text-soft)">From:</label>
+      <input type="date" id="perfFrom" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-family:var(--mono);font-size:12px">
+      <label style="font-size:12px;color:var(--text-soft)">To:</label>
+      <input type="date" id="perfTo" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-family:var(--mono);font-size:12px">
+      <button class="btn btn-sm" onclick="renderPerformance()">Apply</button>
+    </div>
+  </div>
+  <div class="stat-grid" id="perfStats" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+    <div class="card"><div class="card-header"><h3>Cumulative P&amp;L</h3></div><div style="padding:12px;height:260px"><canvas id="perfLineChart"></canvas></div></div>
+    <div class="card"><div class="card-header"><h3>Win / Loss</h3></div><div style="padding:12px;height:260px"><canvas id="perfPieChart"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:14px;overflow-x:auto">
+    <div class="card-header"><h3>Closed Calls</h3></div>
+    <table class="table" id="perfTable" style="font-size:12px"><thead><tr>
+      <th>#</th><th>Date</th><th>Symbol</th><th>Dir</th><th>Entry</th><th>Exit</th><th>P&amp;L %</th><th>Reason</th>
+    </tr></thead><tbody></tbody></table>
   </div>
 </div>
 
@@ -959,6 +1015,7 @@ function closeCall(id,reason,price){
 function reopenCall(id){
   const c=getCall(id);if(!c)return;
   c.status='Open';c.closed_price=null;c.closed_date=null;c.close_reason=null;
+  sct_clearAlertFired(id);
   saveState();
 }
 
@@ -1036,6 +1093,7 @@ function renderPage(page){
     case'open-calls':renderOpenCalls();break;
     case'price-update':renderPriceUpdate();break;
     case'history':renderHistory();break;
+    case'performance':renderPerformance();break;
     case'clients':renderClients();break;
     case'settings':renderSettings();break;
     case'new-call':renderNewCallForm();break;
@@ -1200,7 +1258,7 @@ function renderOpenCalls(){
 }
 
 function toggleExpand(id){document.getElementById('expand-'+id).classList.toggle('open')}
-function updatePrice(callId,val){const c=getCall(callId);if(c){c.current_price=n(val);c.last_price_updated_at=now();saveState();}}
+function updatePrice(callId,val){const c=getCall(callId);if(c){c.current_price=n(val);c.last_price_updated_at=now();saveState();sct_checkAlerts();}}
 
 function showAddClientToCall(callId){
   const call=getCall(callId);if(!call)return;
@@ -1295,7 +1353,7 @@ function applyPriceUpdates(){
     const calls=STORE.calls.filter(c=>c.stock_symbol===sym&&c.status==='Open');
     calls.forEach(c=>{c.current_price=val;c.last_price_updated_at=now();count++;});
   });
-  saveState();showToast(`Updated ${count} call(s).`);renderPriceUpdate();renderDashboard();
+  saveState();sct_checkAlerts();showToast(`Updated ${count} call(s).`);renderPriceUpdate();renderDashboard();
 }
 
 // ============ HISTORY ============
@@ -1355,6 +1413,235 @@ function renderHistory(){
     }).join('')}</tbody></table>`;
 }
 function reopenCallFromHist(id){if(confirm('Reopen this call?')){reopenCall(id);renderHistory();showToast('Call reopened.');}}
+
+// ============ PERFORMANCE ============
+var perfChartLine=null,perfChartPie=null;
+
+function perfGetDateRange(range){
+  var now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate();
+  var from,to=new Date(now);
+  to.setHours(23,59,59,999);
+  switch(range){
+    case'today':from=new Date(y,m,d);break;
+    case'week':from=new Date(y,m,d-((now.getDay()+6)%7));break;
+    case'month':from=new Date(y,m,1);break;
+    case'year':from=new Date(y,0,1);break;
+    case'last-month':from=new Date(y,m-1,1);to=new Date(y,m,0,23,59,59,999);break;
+    case'last-year':from=new Date(y-1,0,1);to=new Date(y-1,11,31,23,59,59,999);break;
+    case'custom':
+      from=document.getElementById('perfFrom').value?new Date(document.getElementById('perfFrom').value+'T00:00:00'):null;
+      to=document.getElementById('perfTo').value?new Date(document.getElementById('perfTo').value+'T23:59:59'):new Date();
+      break;
+    default:from=new Date(y,m,1);
+  }
+  return{from:from,to:to};
+}
+
+function renderPerformance(){
+  // Read active range
+  var activeBtn=document.querySelector('.perf-range.active');
+  var range=activeBtn?activeBtn.dataset.range:'month';
+  document.getElementById('perfCustomDates').classList.toggle('open',range==='custom');
+
+  var dr=perfGetDateRange(range);
+  if(!dr.from){showToast('Select a valid date range.');return;}
+
+  // Filter closed calls in date range
+  var closed=STORE.calls.filter(function(c){
+    if(c.status!=='Closed'||!c.closed_date)return false;
+    var cd=new Date(c.closed_date);
+    return cd>=dr.from&&cd<=dr.to;
+  });
+
+  // Sort by closed_date ascending
+  closed.sort(function(a,b){return new Date(a.closed_date)-new Date(b.closed_date)});
+
+  // Stats
+  var total=closed.length;
+  var wins=closed.filter(function(c){var p=calcPnl(c,c.closed_price);return p.points!==null&&p.points>0});
+  var losses=closed.filter(function(c){var p=calcPnl(c,c.closed_price);return p.points!==null&&p.points<=0});
+  var winCount=wins.length,lossCount=losses.length;
+  var winRate=total?Math.round(winCount/total*100):0;
+  var totalPnl=0,totalPnlPct=0;
+  closed.forEach(function(c){
+    var p=calcPnl(c,c.closed_price);
+    if(p.points!==null){totalPnl+=p.points;totalPnlPct+=p.percent;}
+  });
+  var avgPnlPct=total?totalPnlPct/total:0;
+  var best=null,bestPct=-99999,worst=null,worstPct=99999;
+  closed.forEach(function(c){
+    var p=calcPnl(c,c.closed_price);
+    if(p.percent!==null){
+      if(p.percent>bestPct){bestPct=p.percent;best=c;}
+      if(p.percent<worstPct){worstPct=p.percent;worst=c;}
+    }
+  });
+
+  // Render stat cards
+  var statsHTML=
+    '<div class="stat-card"><div class="label">Total Calls</div><div class="value">'+total+'</div></div>'+
+    '<div class="stat-card"><div class="label">Won</div><div class="value perf-profit">'+winCount+'</div><div class="sub">'+winRate+'% win rate</div></div>'+
+    '<div class="stat-card"><div class="label">Lost</div><div class="value perf-loss">'+lossCount+'</div></div>'+
+    '<div class="stat-card"><div class="label">Total P&L</div><div class="value '+(totalPnlPct>=0?'perf-profit':'perf-loss')+'">'+(totalPnlPct>=0?'+':'')+totalPnlPct.toFixed(2)+'%</div><div class="sub">'+(totalPnlPct>=0?'+':'')+totalPnl.toFixed(2)+' pts</div></div>'+
+    '<div class="stat-card"><div class="label">Avg Return</div><div class="value '+(avgPnlPct>=0?'perf-profit':'perf-loss')+'">'+(avgPnlPct>=0?'+':'')+avgPnlPct.toFixed(2)+'%</div></div>'+
+    (best?'<div class="stat-card"><div class="label">Best</div><div class="value perf-profit">'+bestPct.toFixed(2)+'%</div><div class="sub">'+best.stock_symbol+'</div></div>':'')+
+    (worst?'<div class="stat-card"><div class="label">Worst</div><div class="value perf-loss">'+worstPct.toFixed(2)+'%</div><div class="sub">'+worst.stock_symbol+'</div></div>':'');
+  document.getElementById('perfStats').innerHTML=statsHTML;
+
+  // Table
+  var tbody=closed.map(function(c,i){
+    var p=calcPnl(c,c.closed_price);
+    var pnlCls=p.points!==null?(p.points>=0?'perf-profit':'perf-loss'):'';
+    var pnlStr=p.points!==null?(p.points>=0?'+':'')+p.percent.toFixed(2)+'%':'--';
+    return '<tr>'+
+      '<td>'+(i+1)+'</td>'+
+      '<td style="color:var(--text-dim)">'+(c.closed_date?c.closed_date.slice(0,10):'--')+'</td>'+
+      '<td><strong>'+c.stock_symbol+'</strong></td>'+
+      '<td>'+c.direction+'</td>'+
+      '<td>'+money(c.entry_price)+'</td>'+
+      '<td>'+money(c.closed_price)+'</td>'+
+      '<td class="'+pnlCls+'">'+pnlStr+'</td>'+
+      '<td style="color:var(--text-dim);font-size:11px">'+(c.close_reason||'--')+'</td>'+
+    '</tr>';
+  }).join('');
+  document.querySelector('#perfTable tbody').innerHTML=tbody||'<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:20px;font-size:13px">No closed calls in this period.</td></tr>';
+
+  // Destroy old charts
+  if(perfChartLine){perfChartLine.destroy();perfChartLine=null;}
+  if(perfChartPie){perfChartPie.destroy();perfChartPie=null;}
+
+  if(typeof Chart==='undefined')return;
+
+  // Line chart — cumulative P&L%
+  if(closed.length){
+    var cum=0,labels=[],data=[];
+    closed.forEach(function(c){
+      var p=calcPnl(c,c.closed_price);
+      if(p.percent!==null){
+        cum+=p.percent;
+        labels.push(c.closed_date.slice(5,10));
+        data.push(+cum.toFixed(2));
+      }
+    });
+    var ctx=document.getElementById('perfLineChart').getContext('2d');
+    perfChartLine=new Chart(ctx,{
+      type:'line',
+      data:{
+        labels:labels,
+        datasets:[{
+          label:'Cumulative P&L %',
+          data:data,
+          borderColor:'#D8AE4E',
+          backgroundColor:'rgba(216,174,78,0.1)',
+          borderWidth:2,
+          fill:true,
+          tension:0.3,
+          pointRadius:2,
+          pointHoverRadius:5
+        }]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5E6672',font:{size:10}}},
+          y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5E6672',font:{size:10},callback:function(v){return v+'%'}}}
+        }
+      }
+    });
+
+    // Pie chart — win/loss
+    var ctx2=document.getElementById('perfPieChart').getContext('2d');
+    perfChartPie=new Chart(ctx2,{
+      type:'doughnut',
+      data:{
+        labels:['Won ('+winCount+')','Lost ('+lossCount+')'],
+        datasets:[{
+          data:[winCount,lossCount],
+          backgroundColor:['#2FAE8B','#E2604B'],
+          borderWidth:0
+        }]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{
+          legend:{position:'bottom',labels:{color:'#9AA3AF',padding:12,font:{size:11}}}
+        }
+      }
+    });
+  }else{
+    document.getElementById('perfLineChart').getContext('2d');
+    document.getElementById('perfPieChart').getContext('2d');
+  }
+}
+
+// Range button switching
+document.addEventListener('click',function(e){
+  var btn=e.target.closest('.perf-range');
+  if(btn){
+    document.querySelectorAll('.perf-range').forEach(function(b){b.classList.remove('active')});
+    btn.classList.add('active');
+    renderPerformance();
+  }
+});
+
+function perfExportPDF(){
+  window.print();
+}
+
+function perfExportExcel(){
+  var activeBtn=document.querySelector('.perf-range.active');
+  var range=activeBtn?activeBtn.dataset.range:'month';
+  var dr=perfGetDateRange(range);
+  var closed=STORE.calls.filter(function(c){
+    if(c.status!=='Closed'||!c.closed_date)return false;
+    var cd=new Date(c.closed_date);
+    return cd>=dr.from&&cd<=dr.to;
+  });
+  closed.sort(function(a,b){return new Date(a.closed_date)-new Date(b.closed_date)});
+
+  var rows=[['#','Date','Symbol','Direction','Entry','Exit','P&L %','P&L pts','Reason']];
+  closed.forEach(function(c,i){
+    var p=calcPnl(c,c.closed_price);
+    rows.push([
+      i+1,
+      c.closed_date?c.closed_date.slice(0,10):'',
+      c.stock_symbol,
+      c.direction,
+      c.entry_price!==null?c.entry_price:'',
+      c.closed_price!==null?c.closed_price:'',
+      p.percent!==null?+p.percent.toFixed(2):'',
+      p.points!==null?+p.points.toFixed(2):'',
+      c.close_reason||''
+    ]);
+  });
+
+  // Add summary rows
+  var wins=closed.filter(function(c){var p=calcPnl(c,c.closed_price);return p.points!==null&&p.points>0});
+  var total=closed.length;
+  rows.push([]);
+  rows.push(['Summary']);
+  rows.push(['Total Calls',total]);
+  rows.push(['Won',wins.length]);
+  rows.push(['Win Rate',total?Math.round(wins.length/total*100)+'%':'0%']);
+
+  var csv=rows.map(function(row){
+    return row.map(function(cell){
+      if(typeof cell==='string'&&(cell.includes(',')||cell.includes('"')||cell.includes('\n'))){
+        return '"'+cell.replace(/"/g,'""')+'"';
+      }
+      return cell;
+    }).join(',');
+  }).join('\r\n');
+
+  var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Performance_'+range+'_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(a.href);
+  showToast('Excel file downloaded.');
+}
 
 // ============ CLIENTS ============
 function renderClients(){
@@ -1637,6 +1924,7 @@ async function sct_fetchLivePrices(){
   if(count)saveState();
   document.getElementById('liveInfo').textContent='Updated '+new Date().toLocaleTimeString();
   renderPage(currentNav);
+  sct_checkAlerts();
   if(count||failCount)showToast('Updated '+count+' call(s).'+(failCount?' ('+failCount+' unavailable)':''));
   if(btn){btn.textContent='🔄 Live';btn.disabled=false;}
 }
@@ -1644,6 +1932,73 @@ async function sct_fetchLivePrices(){
 function sct_startLiveRefresh(){
   if(sct_refreshTimer)clearInterval(sct_refreshTimer);
   sct_refreshTimer=setInterval(sct_fetchLivePrices,300000);
+}
+
+// ============ PRICE ALERTS ============
+var sct_alertEnabled=true;
+
+function sct_getAlertFired(id,type){
+  try{var d=JSON.parse(localStorage.getItem('sct_alerts')||'{}');return d[id+':'+type]===true}catch(e){return false}
+}
+function sct_setAlertFired(id,type){
+  try{var d=JSON.parse(localStorage.getItem('sct_alerts')||'{}');d[id+':'+type]=true;localStorage.setItem('sct_alerts',JSON.stringify(d))}catch(e){}
+}
+function sct_clearAlertFired(id){
+  try{var d=JSON.parse(localStorage.getItem('sct_alerts')||'{}');['tp','tp2','sl'].forEach(function(t){delete d[id+':'+t]});localStorage.setItem('sct_alerts',JSON.stringify(d))}catch(e){}
+}
+
+function sct_checkAlerts(){
+  if(!sct_alertEnabled)return;
+  if(!('Notification' in window))return;
+  if(Notification.permission==='denied')return;
+  if(Notification.permission!=='granted'){Notification.requestPermission();return;}
+  var open=STORE.calls.filter(function(c){return c.status==='Open'});
+  open.forEach(function(c){
+    var price=n(c.current_price);
+    if(price===null)return;
+    var dir=c.direction==='Buy'?1:-1;
+    var ep=n(c.entry_price);
+    if(ep===null)return;
+
+    // Check Target 1
+    var tp=n(c.target_price);
+    if(tp!==null&&!sct_getAlertFired(c.call_id,'tp')){
+      var hit=dir>0?price>=tp:price<=tp;
+      if(hit){
+        var pnl=dir>0?((price-ep)/ep*100):((ep-price)/ep*100);
+        sct_setAlertFired(c.call_id,'tp');
+        new Notification('🎯 TP HIT: '+c.stock_symbol,{body:(dir>0?'Buy':'Sell')+' @ '+money(ep)+' → Current: '+money(price)+' ('+(pnl>=0?'+':'')+pnl.toFixed(2)+'%)'});
+      }
+    }
+
+    // Check Target 2
+    var tp2=n(c.target_2);
+    if(tp2!==null&&!sct_getAlertFired(c.call_id,'tp2')){
+      var hit2=dir>0?price>=tp2:price<=tp2;
+      if(hit2){
+        var pnl2=dir>0?((price-ep)/ep*100):((ep-price)/ep*100);
+        sct_setAlertFired(c.call_id,'tp2');
+        new Notification('🎯 TP 2 HIT: '+c.stock_symbol,{body:(dir>0?'Buy':'Sell')+' @ '+money(ep)+' → Current: '+money(price)+' ('+(pnl2>=0?'+':'')+pnl2.toFixed(2)+'%)'});
+      }
+    }
+
+    // Check Stop Loss
+    var sl=n(c.stop_loss);
+    if(sl!==null&&!sct_getAlertFired(c.call_id,'sl')){
+      var hitSl=dir>0?price<=sl:price>=sl;
+      if(hitSl){
+        var pnlSl=dir>0?((price-ep)/ep*100):((ep-price)/ep*100);
+        sct_setAlertFired(c.call_id,'sl');
+        new Notification('🛑 SL HIT: '+c.stock_symbol,{body:(dir>0?'Buy':'Sell')+' @ '+money(ep)+' → Current: '+money(price)+' ('+(pnlSl>=0?'+':'')+pnlSl.toFixed(2)+'%)'});
+      }
+    }
+  });
+}
+
+function sct_toggleAlerts(){
+  sct_alertEnabled=!sct_alertEnabled;
+  document.getElementById('alertInfo').textContent=sct_alertEnabled?'🔔 alerts on':'🔕 alerts off';
+  if(sct_alertEnabled&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();
 }
 
 // ============ STOCK AUTOCOMPLETE ============
@@ -1743,6 +2098,10 @@ sct_initAutocomplete();
 sct_startLiveRefresh();
 // Initial live price fetch (delay slightly so page loads first)
 if(STORE.calls.length)setTimeout(sct_fetchLivePrices,2000);
+// Request notification permission (non-blocking)
+if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+// Update alert status text based on permission
+if('Notification' in window&&Notification.permission==='denied')document.getElementById('alertInfo').textContent='🔇 alerts blocked';
 
 // Event delegation for nav clicks (fallback for onclick)
 document.getElementById('mainNav').addEventListener('click',function(e){
