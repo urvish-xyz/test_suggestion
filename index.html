@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Call Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0F14;
+  --bg-raise:#11161D;
+  --card:#141B23;
+  --card-2:#11161D;
+  --border:rgba(255,255,255,0.08);
+  --border-strong:rgba(255,255,255,0.16);
+  --text:#ECEAE3;
+  --text-soft:#9AA3AF;
+  --text-dim:#5E6672;
+  --gold:#D8AE4E;
+  --gold-dim:#8A6F2F;
+  --teal:#2FAE8B;
+  --teal-dim:#1F6E5A;
+  --coral:#E2604B;
+  --coral-dim:#8C3B2D;
+  --radius:14px;
+  --radius-sm:8px;
+  --serif:'Fraunces',serif;
+  --sans:'Inter',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;
+  top:0;left:0;right:0;height:520px;
+  background:
+    radial-gradient(ellipse 900px 420px at 18% -10%, rgba(216,174,78,0.10), transparent 60%),
+    radial-gradient(ellipse 700px 380px at 85% 0%, rgba(47,174,139,0.08), transparent 60%);
+  pointer-events:none;z-index:0;
+}
+a{color:var(--gold);text-decoration:none}
+a:hover{color:var(--text)}
+::selection{background:var(--gold-dim)}
+
+/* LAYOUT */
+.app{display:flex;min-height:100vh;position:relative;z-index:1}
+.sidebar{
+  width:240px;flex:none;
+  background:var(--card-2);
+  border-right:1px solid var(--border);
+  padding:28px 0;
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.sidebar-brand{
+  padding:0 22px 24px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:12px;
+}
+.sidebar-brand h1{
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:20px;
+  letter-spacing:-0.01em;
+  margin:0;
+}
+.sidebar-brand .sub{
+  font-size:11px;
+  color:var(--text-dim);
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  margin-top:4px;
+}
+.sidebar nav{display:flex;flex-direction:column;gap:2px;padding:0 10px}
+.sidebar nav a{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  border-radius:8px;
+  font-size:13px;font-weight:500;
+  color:var(--text-soft);
+  transition:background .15s,color .15s;
+}
+.sidebar nav a:hover{background:rgba(255,255,255,0.04);color:var(--text)}
+.sidebar nav a.active{background:rgba(216,174,78,0.10);color:var(--gold)}
+.sidebar-foot{
+  margin-top:auto;
+  padding:20px 22px;
+  border-top:1px solid var(--border);
+  font-size:11px;color:var(--text-dim);font-family:var(--mono);
+}
+.main{flex:1;min-width:0;padding:0 32px 80px;max-width:calc(100vw - 240px)}
+
+/* HAMBURGER */
+.hamburger{display:none;position:fixed;top:14px;left:14px;z-index:200;width:36px;height:36px;border:none;border-radius:8px;background:var(--card);color:var(--text);font-size:20px;cursor:pointer;border:1px solid var(--border);align-items:center;justify-content:center}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:98}
+
+@media(max-width:880px){
+  .hamburger{display:flex}
+  .sidebar{position:fixed;top:0;left:-280px;width:260px;z-index:99;height:100vh;transition:left .25s ease;padding-top:60px}
+  .sidebar.open{left:0}
+  .sidebar-overlay.open{display:block}
+  .sidebar-brand{padding:0 22px 16px}
+  .sidebar-brand .sub{display:none}
+  .sidebar nav{padding:0 10px}
+  .sidebar-foot{padding:16px 22px}
+  .main{max-width:100%;padding:60px 16px 80px}
+}
+
+/* PAGE */
+.page{display:none;padding-top:32px;max-width:960px}.page.active{display:block}
+.page-header{margin-bottom:28px}
+.eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.16em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  margin:0 0 12px;
+  display:flex;align-items:center;gap:8px;
+}
+.eyebrow .dot{width:5px;height:5px;border-radius:50%;background:var(--gold)}
+h2.page-title{
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:clamp(24px,3.2vw,36px);
+  line-height:1.1;
+  letter-spacing:-0.01em;
+  margin:0 0 8px;
+}
+.page-desc{color:var(--text-soft);font-size:14px;max-width:520px;margin:0}
+
+/* CARDS */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:22px;
+  margin-bottom:20px;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+.card:hover{border-color:var(--border-strong);box-shadow:0 10px 30px -14px rgba(0,0,0,0.55)}
+.card-header{
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:12px;
+  margin-bottom:16px;
+}
+.card-header h3{
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:17px;
+  margin:0;
+}
+.card-header .sub{font-size:12px;color:var(--text-dim)}
+
+/* STATS GRID */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;
+  margin-bottom:20px;
+}
+.stat-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:16px 18px;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.stat-card:hover{
+  transform:translateY(-2px);
+  border-color:var(--border-strong);
+  box-shadow:0 8px 20px -8px rgba(0,0,0,0.5);
+}
+.stat-card .num{
+  font-family:var(--mono);
+  font-size:24px;
+  font-weight:600;
+  display:block;
+  line-height:1.2;
+}
+.stat-card .lbl{
+  font-size:11px;
+  color:var(--text-dim);
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  margin-top:4px;
+}
+.stat-card .num.win{color:var(--teal)}
+.stat-card .num.lose{color:var(--coral)}
+.stat-card .num.gold{color:var(--gold)}
+
+/* HERO RESULT BAR */
+.hero-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:20px;
+  padding:18px 22px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin-bottom:24px;
+}
+.hero-bar .stat{display:flex;flex-direction:column;gap:4px}
+.hero-bar .stat .lbl{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em}
+.hero-bar .stat .val{
+  font-family:var(--serif);
+  font-size:clamp(20px,2.4vw,28px);
+  font-weight:500;
+  line-height:1;
+}
+.hero-bar .stat .val.gold{color:var(--gold)}
+.hero-bar .stat .val.win{color:var(--teal)}
+.hero-bar .stat .val.lose{color:var(--coral)}
+.hero-bar .divider{width:1px;align-self:stretch;background:var(--border)}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 16px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--text-soft);
+  font-family:var(--sans);
+  font-size:12.5px;
+  font-weight:500;
+  cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+  white-space:nowrap;
+}
+.btn:hover{background:rgba(255,255,255,0.04);color:var(--text);border-color:var(--border-strong)}
+.btn-primary{background:rgba(216,174,78,0.12);color:var(--gold);border-color:rgba(216,174,78,0.25)}
+.btn-primary:hover{background:rgba(216,174,78,0.20);border-color:rgba(216,174,78,0.4)}
+.btn-success{background:rgba(47,174,139,0.12);color:var(--teal);border-color:rgba(47,174,139,0.25)}
+.btn-success:hover{background:rgba(47,174,139,0.20);border-color:rgba(47,174,139,0.4)}
+.btn-danger{background:rgba(226,96,75,0.12);color:var(--coral);border-color:rgba(226,96,75,0.25)}
+.btn-danger:hover{background:rgba(226,96,75,0.20);border-color:rgba(226,96,75,0.4)}
+.btn-sm{padding:5px 10px;font-size:11.5px;border-radius:6px}
+.btn-icon{background:none;border:none;cursor:pointer;padding:4px;font-size:16px;color:var(--text-soft)}
+.btn-icon:hover{color:var(--text)}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* FORMS */
+.form-group{margin-bottom:14px}
+.form-group label{
+  display:block;
+  font-size:12.5px;
+  font-weight:500;
+  color:var(--text-soft);
+  margin-bottom:6px;
+}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;
+  padding:9px 12px;
+  background:var(--bg-raise);
+  border:1px solid var(--border);
+  border-radius:6px;
+  font-family:var(--sans);
+  font-size:13px;
+  color:var(--text);
+  transition:border-color .15s;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  outline:none;
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(216,174,78,0.12);
+}
+.form-group textarea{resize:vertical;min-height:60px;font-family:var(--sans)}
+select option{background:var(--bg-raise);color:var(--text)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead{background:var(--bg-raise)}
+th{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);
+  font-weight:600;color:var(--text-dim);font-size:11px;
+  text-transform:uppercase;letter-spacing:0.05em;
+}
+td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text-soft)}
+tr:hover td{background:rgba(255,255,255,0.02)}
+.inline-edit{
+  background:var(--bg-raise);
+  border:1px solid transparent;
+  padding:4px 6px;
+  font-family:var(--mono);
+  font-size:12.5px;
+  width:80px;
+  border-radius:4px;
+  color:var(--text);
+  text-align:right;
+}
+.inline-edit:hover,.inline-edit:focus{border-color:var(--border);background:var(--bg-raise)}
+.inline-edit:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(216,174,78,0.12)}
+
+/* SEARCH BAR */
+.search-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.search-bar input,.search-bar select{
+  flex:1;min-width:130px;
+  padding:8px 12px;
+  background:var(--bg-raise);
+  border:1px solid var(--border);
+  border-radius:6px;
+  font-family:var(--sans);
+  font-size:12.5px;
+  color:var(--text);
+}
+.search-bar input:focus,.search-bar select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,174,78,0.12)}
+
+/* CLIENT PICKER */
+.client-picker{
+  max-height:220px;overflow-y:auto;
+  background:var(--bg-raise);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:8px;
+}
+.client-picker label{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 4px;
+  font-weight:400;font-size:12.5px;
+  cursor:pointer;
+  color:var(--text-soft);
+}
+.client-picker label:hover{color:var(--text)}
+.client-picker input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--gold)}
+.picker-actions{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+
+/* EXPAND ROW */
+.expand-row{display:none;background:var(--bg-raise)}.expand-row.open{display:table-row}
+.expand-row td{padding:14px 18px}
+.sub-table{font-size:11.5px}.sub-table td{padding:6px 10px}
+.sub-table th{font-size:10.5px;background:var(--card)}
+
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:300;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal-content{
+  background:var(--card);
+  border:1px solid var(--border-strong);
+  border-radius:var(--radius);
+  padding:28px;
+  max-width:480px;
+  width:92%;
+  max-height:80vh;
+  overflow-y:auto;
+}
+.modal-content h3{font-family:var(--serif);font-weight:500;font-size:18px;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+
+/* TAGS */
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:600;letter-spacing:0.02em}
+.tag-intraday{background:rgba(216,174,78,0.12);color:var(--gold)}
+.tag-swing{background:rgba(226,96,75,0.12);color:var(--coral)}
+.tag-positional{background:rgba(47,174,139,0.12);color:var(--teal)}
+.tag-long-term{background:rgba(216,174,78,0.12);color:var(--gold)}
+.tag-futures{background:rgba(147,51,230,0.12);color:#a855f7}
+.tag-options{background:rgba(59,130,246,0.12);color:#60a5fa}
+.tag-commodity{background:rgba(226,96,75,0.12);color:var(--coral)}
+.tag-technical{background:rgba(59,130,246,0.12);color:#60a5fa}
+.tag-fundamental{background:rgba(47,174,139,0.12);color:var(--teal)}
+.tag-technical-fundamental{background:rgba(216,174,78,0.12);color:var(--gold)}
+.tag-buy{background:rgba(47,174,139,0.15);color:var(--teal)}
+.tag-sell{background:rgba(226,96,75,0.15);color:var(--coral)}
+.tag-open{background:rgba(216,174,78,0.12);color:var(--gold)}
+.tag-closed{background:rgba(47,174,139,0.12);color:var(--teal)}
+
+/* P&L */
+.profit{color:var(--teal)!important;font-weight:600}
+.loss{color:var(--coral)!important;font-weight:600}
+.neutral{color:var(--text-dim)!important}
+
+/* EMPTY STATE */
+.empty-state{padding:40px 20px;text-align:center;color:var(--text-dim)}
+.empty-state .icon{font-size:40px;margin-bottom:10px;opacity:.3}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:40px;left:50%;transform:translateX(-50%);
+  background:var(--bg-raise);
+  border:1px solid var(--border-strong);
+  color:var(--text);
+  padding:12px 28px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:500;
+  z-index:500;
+  box-shadow:0 8px 30px rgba(0,0,0,0.5);
+  opacity:0;
+  transition:opacity .3s,transform .3s;
+  pointer-events:none;
+}
+.toast.show{opacity:1}
+
+/* MISC */
+.text-right{text-align:right}
+.text-center{text-align:center}
+.mt-8{margin-top:8px}
+.mb-8{margin-bottom:8px}
+.flex{display:flex}
+.flex-wrap{flex-wrap:wrap}
+.gap-8{gap:8px}
+.items-center{align-items:center}
+
+/* Animations */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.page.active .stat-card,.page.active .card,.page.active .hero-bar{animation:fadeInUp .45s ease both}
+.page.active .stat-card:nth-child(1){animation-delay:0s}
+.page.active .stat-card:nth-child(2){animation-delay:.05s}
+.page.active .stat-card:nth-child(3){animation-delay:.1s}
+.page.active .stat-card:nth-child(4){animation-delay:.15s}
+.page.active .stat-card:nth-child(5){animation-delay:.2s}
+
+.price-input{
+  padding:8px 12px;
+  background:var(--bg-raise);
+  border:1px solid var(--border);
+  border-radius:6px;
+  font-family:var(--mono);
+  font-size:14px;
+  color:var(--text);
+  width:140px;
+  text-align:right;
+}
+.price-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,174,78,0.12)}
+
+.note-box{
+  padding:14px 18px;
+  border-radius:var(--radius-sm);
+  border:1px dashed var(--border-strong);
+  font-size:13px;
+  color:var(--text-soft);
+  line-height:1.6;
+  margin-top:16px;
+}
+.note-box .flag{color:var(--gold)}
+
+.risk-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 14px;
+  border-radius:999px;
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:600;
+}
+.risk-badge.teal{background:rgba(47,174,139,0.12);color:var(--teal);border:1px solid rgba(47,174,139,0.25)}
+.risk-badge.gold{background:rgba(216,174,78,0.12);color:var(--gold);border:1px solid rgba(216,174,78,0.25)}
+.risk-badge.coral{background:rgba(226,96,75,0.12);color:var(--coral);border:1px solid rgba(226,96,75,0.25)}
+
+@media(max-width:600px){
+  .form-row{grid-template-columns:1fr}
+  .form-row-3{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .stat-card .num{font-size:20px}
+  .search-bar input,.search-bar select{min-width:90px;font-size:12px}
+  th,td{padding:7px 8px;font-size:11.5px}
+  .inline-edit{width:60px;font-size:11.5px}
+  .card{padding:16px}
+  .page{padding-top:20px}
+}
+
+/* AUTOCOMPLETE */
+.autocomplete-wrap{position:relative}
+.autocomplete-dropdown{position:absolute;top:100%;left:0;right:0;z-index:50;background:var(--card);border:1px solid var(--border-strong);border-radius:var(--radius-sm);max-height:260px;overflow-y:auto;display:none;margin-top:4px;box-shadow:0 8px 30px rgba(0,0,0,0.5)}
+.autocomplete-dropdown.open{display:block}
+.autocomplete-item{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);transition:background .1s}
+.autocomplete-item:last-child{border-bottom:none}
+.autocomplete-item:hover,.autocomplete-item.selected{background:rgba(255,255,255,0.04)}
+.autocomplete-item .as-sym{font-family:var(--mono);font-weight:600;color:var(--gold)}
+.autocomplete-item .as-name{font-size:11.5px;color:var(--text-dim);max-width:55%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+<button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()">&#9776;</button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1>Stock Call Tracker</h1>
+    <div class="sub"></div>
+  </div>
+  <nav id="mainNav">
+    <a href="#" class="active" data-page="dashboard" onclick="navigate('dashboard');return false">&#9632; Dashboard</a>
+    <a href="#" data-page="new-call" onclick="navigate('new-call');return false">&#65291; New Call</a>
+    <a href="#" data-page="open-calls" onclick="navigate('open-calls');return false">&#9733; Open Calls</a>
+    <a href="#" data-page="price-update" onclick="navigate('price-update');return false">&#9889; Price Update</a>
+    <a href="#" data-page="history" onclick="navigate('history');return false">&#128214; History</a>
+    <a href="#" data-page="clients" onclick="navigate('clients');return false">&#128101; Clients</a>
+    <a href="#" data-page="settings" onclick="navigate('settings');return false">&#9881; Settings</a>
+  </nav>
+  <div style="padding:12px 22px 0;border-top:1px solid var(--border)">
+    <button class="btn btn-sm" onclick="sct_fetchLivePrices()" style="width:100%;justify-content:center;gap:6px">🔄 Live</button>
+    <div id="liveInfo" style="font-size:10px;color:var(--text-dim);text-align:center;margin-top:5px;font-family:var(--mono);min-height:14px"></div>
+  </div>
+  <div class="sidebar-foot">version v-1.10 <a href="https://www.instagram.com/oye_urvishh" target="_blank" style="color:var(--gold);text-decoration:none">@urvish.xyz</a></div>
+</div>
+
+<div class="main">
+
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>overview</p>
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-desc">Summary of all open calls at a glance.</p>
+  </div>
+  <div class="stats-grid" id="dashStats"></div>
+  <div class="card">
+    <div class="card-header">
+      <h3>Recent Open Calls</h3>
+    </div>
+    <div id="dashOpenCalls"><div class="empty-state"><div class="icon">&#128200;</div>No open calls yet.</div></div>
+  </div>
+</div>
+
+<div class="page" id="page-new-call">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>new recommendation</p>
+    <h2 class="page-title">Log a Call</h2>
+    <p class="page-desc">Record a stock recommendation and assign it to clients in one action.</p>
+  </div>
+  <div class="card">
+    <form id="callForm" onsubmit="submitCall(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Stock Symbol *</label>
+          <div class="autocomplete-wrap">
+            <input type="text" id="fStockSymbol" required placeholder="e.g. RELIANCE" oninput="this.value=this.value.toUpperCase()" autocomplete="off">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Stock Name</label>
+          <input type="text" id="fStockName" placeholder="Reliance Industries">
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Exchange</label>
+          <select id="fExchange"><option>NSE</option><option>BSE</option><option>MCX</option></select>
+        </div>
+        <div class="form-group">
+          <label>Segment *</label>
+          <select id="fSegment" onchange="toggleOptionsFields()">
+            <option value="Intraday">Intraday</option><option value="Swing">Swing</option>
+            <option value="Positional">Positional</option><option value="Long-term">Long-term</option>
+            <option value="Futures">Futures</option><option value="Options">Options</option>
+            <option value="Commodity">Commodity</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Call Basis</label>
+          <select id="fCallBasis">
+            <option value="Technical">Technical</option><option value="Fundamental">Fundamental</option>
+            <option value="Technical+Fundamental">Technical+Fundamental</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Direction *</label>
+          <select id="fDirection"><option value="Buy">Buy</option><option value="Sell">Sell</option></select>
+        </div>
+        <div class="form-group">
+          <label>Quantity</label>
+          <input type="number" id="fQty" placeholder="Shares or lots" step="1">
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Entry Price *</label>
+          <input type="number" id="fEntry" required step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Stop Loss *</label>
+          <input type="number" id="fSL" required step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Target *</label>
+          <input type="number" id="fTarget" required step="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Target 2 (partial booking)</label>
+          <input type="number" id="fTarget2" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Date Given</label>
+          <input type="datetime-local" id="fDateGiven">
+        </div>
+      </div>
+      <div id="optionsFields" style="display:none">
+        <div class="form-row-3">
+          <div class="form-group"><label>Strike Price</label><input type="number" id="fStrike" step="0.01" placeholder="0.00"></div>
+          <div class="form-group"><label>Option Type</label><select id="fOptionType"><option value="CE">CE</option><option value="PE">PE</option></select></div>
+          <div class="form-group"><label>Expiry Date</label><input type="date" id="fExpiry"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Rationale</label>
+        <textarea id="fRationale" placeholder="Reason given to the client..." rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Assign to Clients *</label>
+        <div class="picker-actions">
+          <button type="button" class="btn btn-sm" onclick="toggleClientPickAll()">Select All</button>
+          <button type="button" class="btn btn-sm" onclick="toggleClientActiveOnly()">Active Only</button>
+          <span style="font-size:12px;color:var(--text-dim);margin-left:6px" id="clientPickCount">0 selected</span>
+        </div>
+        <div class="client-picker" id="clientPicker"></div>
+        <div class="mt-8"><button type="button" class="btn btn-sm" onclick="navigate('clients')">+ Add Client</button></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Sent Via</label>
+          <select id="fSentVia"><option value="WhatsApp">WhatsApp</option><option value="Phone Call">Phone Call</option><option value="SMS">SMS</option></select>
+        </div>
+        <div class="form-group">
+          <label>Client Notes</label>
+          <input type="text" id="fCallClientNotes" placeholder="Per-client note">
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top:14px">
+        <button type="submit" class="btn btn-primary">&#128190; Save Call</button>
+        <button type="button" class="btn" onclick="resetCallForm()">Reset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="page" id="page-open-calls">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>active recommendations</p>
+    <h2 class="page-title">Open Calls</h2>
+    <p class="page-desc">Track, update prices, and close calls.</p>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h3>All Open Calls</h3>
+      <button class="btn btn-sm btn-primary" onclick="navigate('new-call')">+ New Call</button>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="openSearch" placeholder="Search stock or client..." oninput="renderOpenCalls()">
+      <select id="openSegmentFilter" onchange="renderOpenCalls()">
+        <option value="">All Segments</option>
+        <option value="Intraday">Intraday</option><option value="Swing">Swing</option>
+        <option value="Positional">Positional</option><option value="Long-term">Long-term</option>
+        <option value="Futures">Futures</option><option value="Options">Options</option>
+        <option value="Commodity">Commodity</option>
+      </select>
+      <select id="openBasisFilter" onchange="renderOpenCalls()">
+        <option value="">All Basis</option>
+        <option value="Technical">Technical</option><option value="Fundamental">Fundamental</option>
+        <option value="Technical+Fundamental">Tech+Fund</option>
+      </select>
+    </div>
+    <div class="table-wrap" id="openCallsTableWrap"><div class="empty-state"><div class="icon">&#9733;</div>No open calls.</div></div>
+  </div>
+</div>
+
+<div class="page" id="page-price-update">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>batch price entry</p>
+    <h2 class="page-title">Daily Price Update</h2>
+    <p class="page-desc">Update prices for all unique stocks with open calls. Hook point for live API integration.</p>
+  </div>
+  <div class="card">
+    <div id="priceUpdateList"><div class="empty-state"><div class="icon">&#9889;</div>No open calls to update.</div></div>
+    <div class="btn-group" style="margin-top:14px">
+      <button class="btn btn-primary" onclick="applyPriceUpdates()">&#9889; Update All Prices</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-history">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>performance</p>
+    <h2 class="page-title">Closed Calls / History</h2>
+    <p class="page-desc">Review past calls, win rates, and P&amp;L.</p>
+  </div>
+  <div class="stats-grid" id="histStats" style="margin-bottom:16px"></div>
+  <div class="card">
+    <div class="card-header">
+      <h3>Closed Calls</h3>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="histSearch" placeholder="Search stock..." oninput="renderHistory()">
+      <select id="histSegmentFilter" onchange="renderHistory()">
+        <option value="">All Segments</option>
+        <option value="Intraday">Intraday</option><option value="Swing">Swing</option>
+        <option value="Positional">Positional</option><option value="Long-term">Long-term</option>
+        <option value="Futures">Futures</option><option value="Options">Options</option>
+        <option value="Commodity">Commodity</option>
+      </select>
+      <select id="histReasonFilter" onchange="renderHistory()">
+        <option value="">All Reasons</option>
+        <option value="Target Hit">Target Hit</option><option value="Target 2 Hit">Target 2 Hit</option>
+        <option value="SL Hit">SL Hit</option><option value="Manual Exit">Manual Exit</option>
+        <option value="Time-based Exit">Time-based Exit</option>
+      </select>
+      <input type="date" id="histFrom" onchange="renderHistory()" style="width:140px;flex:none">
+      <input type="date" id="histTo" onchange="renderHistory()" style="width:140px;flex:none">
+    </div>
+    <div id="histPerfNote" style="margin-bottom:10px;font-size:12px;color:var(--text-dim)"></div>
+    <div class="table-wrap" id="histTableWrap"><div class="empty-state"><div class="icon">&#128214;</div>No closed calls yet.</div></div>
+  </div>
+</div>
+
+<div class="page" id="page-clients">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>contacts</p>
+    <h2 class="page-title">Clients</h2>
+    <p class="page-desc">Manage your client list and view per-client performance.</p>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h3>All Clients</h3>
+      <div class="flex items-center gap-8" style="gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-primary" onclick="showAddClientModal()">+ Add Client</button>
+        <button class="btn btn-sm" onclick="importClientsCSV()">&#128229; Import CSV</button>
+        <button class="btn btn-sm" onclick="exportClientsCSV()">&#128228; Export CSV</button>
+        <button class="btn btn-sm" onclick="downloadSampleCSV()">&#128196; Sample CSV</button>
+        <input type="file" id="csvImportFile" accept=".csv" style="display:none" onchange="processCSVImport(event)">
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="clientSearch" placeholder="Search name, phone, or email..." oninput="renderClients()">
+      <label class="flex items-center gap-8" style="font-size:12.5px;color:var(--text-soft);white-space:nowrap">
+        <input type="checkbox" id="showInactive" onchange="renderClients()" style="accent-color:var(--gold)"> Show inactive
+      </label>
+    </div>
+    <div id="clientList"><div class="empty-state"><div class="icon">&#128101;</div>No clients yet.</div></div>
+  </div>
+</div>
+
+<div class="page" id="page-settings">
+  <div class="page-header">
+    <p class="eyebrow"><span class="dot"></span>configuration</p>
+    <h2 class="page-title">Settings</h2>
+    <p class="page-desc">Backup data and view data summary.</p>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Backup &amp; Restore</h3></div>
+    <div class="btn-group">
+      <button class="btn" onclick="exportData()">&#128229; Export JSON</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">&#128228; Import JSON</button>
+      <button class="btn btn-danger" onclick="clearAllData()">&#128465; Clear All</button>
+    </div>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>How to Use</h3></div>
+    <div style="font-size:13px;color:var(--text-soft);line-height:1.8">
+      <strong style="color:var(--text)">1. Add Clients</strong><br>
+      Go to <strong>Clients</strong> page &rarr; <strong>+ Add Client</strong>. Enter Client ID (short code like RAM001), Name, Phone, and optional Email. You can also import via CSV.<br><br>
+      <strong style="color:var(--text)">2. Log a Call</strong><br>
+      Go to <strong>New Call</strong> &rarr; fill stock symbol, segment, direction (Buy/Sell), entry price, stop-loss, target. Select the clients you're sending this call to, then submit. The call is saved as <em>Open</em>.<br><br>
+      <strong style="color:var(--text)">3. Track Open Calls</strong><br>
+      <strong>Open Calls</strong> page shows all live calls. Update the <strong>current price</strong> inline &rarr; P&amp;L recalculates automatically. Click the <strong>clients icon</strong> to expand and see per-client entry/exit. You can set a custom entry price per client if they entered at a different level.<br><br>
+      <strong style="color:var(--text)">4. Daily Price Update</strong><br>
+      <strong>Price Update</strong> page groups open calls by symbol. Enter the latest price once per symbol &rarr; all calls for that symbol get updated in one go.<br><br>
+      <strong style="color:var(--text)">5. Close a Call</strong><br>
+      On <strong>Open Calls</strong>, click the <strong>checkmark</strong> icon on any call. Select a close reason (Target Hit, SL Hit, Manual Exit, etc.) and enter the closing price. All open client links for that call close automatically.<br><br>
+      <strong style="color:var(--text)">6. History &amp; Stats</strong><br>
+      <strong>History</strong> shows closed calls with win/loss stats, win rate, average return, and best/worst performers. Filter by segment, reason, or date range.<br><br>
+      <strong style="color:var(--text)">7. Client Management</strong><br>
+      On <strong>Clients</strong> page, click <strong>Calls</strong> on any client to see their call history and P&amp;L. Use <strong>Deactivate</strong> to soft-remove a client, or the trash icon to permanently delete.<br><br>
+      <strong style="color:var(--text)">8. WhatsApp Sharing</strong><br>
+      On <strong>Open Calls</strong>, click the <strong>envelope</strong> icon to share a formatted call summary via WhatsApp with all assigned clients listed.<br><br>
+      <strong style="color:var(--text)">9. Backup</strong><br>
+      Use <strong>Export JSON</strong> to download all data as a backup file. <strong>Import JSON</strong> to restore from a previous backup. <strong>Clear All</strong> wipes everything.
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Data Summary</h3></div>
+    <div id="dataSummary" style="font-size:13px;color:var(--text-soft);line-height:1.8"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<div class="modal" id="addClientModal">
+  <div class="modal-content">
+    <h3 id="clientModalTitle">Add Client</h3>
+    <form id="clientForm" onsubmit="saveClient(event)">
+      <input type="hidden" id="fClientId">
+      <div class="form-group">
+        <label>Client ID *</label>
+        <input type="text" id="fClientCode" required placeholder="e.g. RAM001">
+      </div>
+      <div class="form-group">
+        <label>Client Name *</label>
+        <input type="text" id="fClientName" required>
+      </div>
+      <div class="form-group">
+        <label>Phone *</label>
+        <input type="tel" id="fClientPhone" required>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="fClientEmail" placeholder="client@example.com">
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="fWhatsappOpt" checked style="accent-color:var(--gold)"> WhatsApp Opt-in</label>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="fClientNotes" rows="2"></textarea>
+      </div>
+      <div class="form-group" id="clientActiveGroup" style="display:none">
+        <label><input type="checkbox" id="fClientActive" checked style="accent-color:var(--gold)"> Active</label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('addClientModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Client</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="closeCallModal">
+  <div class="modal-content">
+    <h3>Close Call</h3>
+    <p style="font-size:13px;color:var(--text-soft);margin-bottom:14px" id="closeCallInfo"></p>
+    <div class="form-group">
+      <label>Close Reason *</label>
+      <select id="fCloseReason">
+        <option value="Target Hit">Target Hit</option>
+        <option value="Target 2 Hit">Target 2 Hit</option>
+        <option value="SL Hit">SL Hit</option>
+        <option value="Manual Exit">Manual Exit</option>
+        <option value="Time-based Exit">Time-based Exit</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Closed Price *</label>
+      <input type="number" id="fClosePrice" step="0.01" required placeholder="0.00">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal('closeCallModal')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="confirmCloseCall()">Close Call</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="addClientToCallModal">
+  <div class="modal-content">
+    <h3>Add Clients to Call</h3>
+    <p style="font-size:13px;color:var(--text-soft);margin-bottom:12px" id="addClientToCallInfo"></p>
+    <div class="picker-actions">
+      <button type="button" class="btn btn-sm" onclick="toggleCallClientPickAll()">Select All</button>
+      <button type="button" class="btn btn-sm" onclick="toggleCallClientActiveOnly()">Active Only</button>
+    </div>
+    <div class="client-picker" id="addClientToCallPicker" style="margin-bottom:12px"></div>
+    <input type="hidden" id="addClientToCallTarget">
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal('addClientToCallModal')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="confirmAddClientsToCall()">Add Selected</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ STATE ============
+const STORE = { clients:[], calls:[], links:[] };
+let currentNav = 'dashboard';
+let closeCallTarget = null;
+
+function uid(){return 'xxxx-xxxx-xxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))}
+function now(){return new Date().toISOString()}
+function nowLocal(){const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
+function formatDate(d){if(!d)return'-';try{return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}catch{return d}}
+function formatDateTime(d){if(!d)return'-';try{return new Date(d).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch{return d}}
+function n(v){return v===undefined||v===null||v===''?null:Number(v)}
+function money(v){return v===null||v===undefined?'-':v.toFixed(2)}
+function signPnl(v){if(v===null||v===undefined)return'-';return v>=0?'+'+v.toFixed(2):v.toFixed(2)}
+
+// ============ STORAGE ============
+function saveState(){
+  localStorage.setItem('sct_clients',JSON.stringify(STORE.clients));
+  localStorage.setItem('sct_calls',JSON.stringify(STORE.calls));
+  localStorage.setItem('sct_links',JSON.stringify(STORE.links));
+}
+function loadState(){
+  try{
+    STORE.clients=JSON.parse(localStorage.getItem('sct_clients'))||[];
+    STORE.calls=JSON.parse(localStorage.getItem('sct_calls'))||[];
+    STORE.links=JSON.parse(localStorage.getItem('sct_links'))||[];
+  }catch(e){console.error('Load error',e)}
+}
+
+// ============ CRUD: Clients ============
+function getClients(activeOnly){let c=STORE.clients;if(activeOnly)c=c.filter(x=>x.active!==false);return c;}
+function getClient(id){return STORE.clients.find(c=>c.client_id===id)}
+function addClient(data){
+  const c={client_id:uid(),client_code:data.client_code||'',name:data.name,phone:data.phone,email:data.email||'',whatsapp_opt_in:data.whatsapp_opt_in!==false,active:true,notes:data.notes||''};
+  STORE.clients.push(c);saveState();return c;
+}
+function updateClient(id,data){
+  const c=getClient(id);if(!c)return;
+  if(data.client_code!==undefined)c.client_code=data.client_code;
+  if(data.name!==undefined)c.name=data.name;
+  if(data.phone!==undefined)c.phone=data.phone;
+  if(data.email!==undefined)c.email=data.email;
+  if(data.whatsapp_opt_in!==undefined)c.whatsapp_opt_in=data.whatsapp_opt_in;
+  if(data.active!==undefined)c.active=data.active;
+  if(data.notes!==undefined)c.notes=data.notes;
+  saveState();
+}
+function deleteClient(id){
+  if(!confirm('Permanently delete this client and all their call links?'))return;
+  STORE.clients=STORE.clients.filter(c=>c.client_id!==id);
+  STORE.links=STORE.links.filter(l=>l.client_id!==id);
+  saveState();renderClients();showToast('Client deleted.');
+}
+
+// ============ CRUD: Calls ============
+function getCalls(filter){let c=STORE.calls;if(filter)for(let k in filter)c=c.filter(x=>x[k]===filter[k]);return c.sort((a,b)=>new Date(b.date_given)-new Date(a.date_given));}
+function getCall(id){return STORE.calls.find(c=>c.call_id===id)}
+function addCall(data){
+  const c={
+    call_id:uid(),stock_symbol:data.stock_symbol.toUpperCase(),stock_name:data.stock_name||'',
+    exchange:data.exchange||'NSE',segment:data.segment,call_basis:data.call_basis,
+    direction:data.direction,entry_price:n(data.entry),stop_loss:n(data.sl),
+    target_price:n(data.target),target_2:n(data.target2)||null,
+    quantity_suggested:n(data.qty)||null,date_given:data.date_given||now(),
+    rationale:data.rationale||'',status:'Open',current_price:n(data.entry),
+    last_price_updated_at:now(),closed_price:null,closed_date:null,close_reason:null,
+    strike_price:data.segment==='Options'?n(data.strike):null,
+    option_type:data.segment==='Options'?data.optionType:null,
+    expiry_date:data.segment==='Options'?data.expiry:null
+  };
+  STORE.calls.push(c);saveState();return c;
+}
+function updateCall(id,data){
+  const c=getCall(id);if(!c)return;
+  for(let k in data){if(data[k]!==undefined)c[k]=data[k];}
+  saveState();
+}
+function closeCall(id,reason,price){
+  const c=getCall(id);if(!c)return;
+  c.status='Closed';c.close_reason=reason;c.closed_price=n(price);c.closed_date=now();
+  saveState();
+  STORE.links.filter(l=>l.call_id===id&&l.client_status!=='Closed').forEach(l=>{l.client_status='Closed';l.client_exit_price=n(price);l.client_exit_date=now();});
+  saveState();
+}
+function reopenCall(id){
+  const c=getCall(id);if(!c)return;
+  c.status='Open';c.closed_price=null;c.closed_date=null;c.close_reason=null;
+  saveState();
+}
+
+// ============ CRUD: Links ============
+function getLinks(f){let l=[...STORE.links];if(f)for(let k in f)l=l.filter(x=>x[k]===f[k]);return l;}
+function getLinksForCall(id){return STORE.links.filter(l=>l.call_id===id)}
+function getLinksForClient(id){return STORE.links.filter(l=>l.client_id===id)}
+function addLink(callId,clientId,via='WhatsApp',notes=''){
+  const l={link_id:uid(),call_id:callId,client_id:clientId,client_status:'Open',
+    client_entry_price:null,client_exit_price:null,client_exit_date:null,
+    sent_via:via||'WhatsApp',client_notes:notes||''};
+  STORE.links.push(l);saveState();return l;
+}
+function updateLink(id,data){
+  const l=STORE.links.find(x=>x.link_id===id);if(!l)return;
+  for(let k in data)if(data[k]!==undefined)l[k]=data[k];
+  saveState();
+}
+function closeClientLink(linkId,price){
+  const l=STORE.links.find(x=>x.link_id===linkId);if(!l)return;
+  l.client_status='Closed';l.client_exit_price=n(price);l.client_exit_date=now();
+  saveState();
+}
+
+// ============ P&L ============
+function calcPnl(call,priceOverride){
+  const price=priceOverride!==undefined&&priceOverride!==null?n(priceOverride):call.current_price;
+  if(price===null||price===undefined)return{points:null,percent:null};
+  const dir=call.direction==='Buy'?1:-1;
+  const ep=n(call.entry_price);
+  if(!ep)return{points:null,percent:null};
+  const points=dir*(price-ep);
+  const percent=ep!==0?(points/ep)*100:0;
+  return{points,percent};
+}
+function pnlClass(pnl){if(pnl===null||pnl===undefined)return'neutral';return pnl>=0?'profit':'loss';}
+function pnlDisplay(call,priceOverride){
+  const p=calcPnl(call,priceOverride);
+  if(p.points===null)return'<span class="neutral">--</span>';
+  return `<span class="${pnlClass(p.points)}">${signPnl(p.points)} (${signPnl(p.percent)}%)</span>`;
+}
+function calcClientPnl(call,entryPriceOverride,exitPriceOverride){
+  const entry=entryPriceOverride!==undefined&&entryPriceOverride!==null?n(entryPriceOverride):n(call.entry_price);
+  const exit=exitPriceOverride!==undefined&&exitPriceOverride!==null?n(exitPriceOverride):n(call.current_price);
+  if(!entry||!exit)return{points:null,percent:null};
+  const dir=call.direction==='Buy'?1:-1;
+  const points=dir*(exit-entry);
+  const percent=(points/entry)*100;
+  return{points,percent};
+}
+function clientPnlDisplay(call,entryPriceOverride,exitPriceOverride){
+  const p=calcClientPnl(call,entryPriceOverride,exitPriceOverride);
+  if(p.points===null)return'<span class="neutral">--</span>';
+  return `<span class="${pnlClass(p.points)}">${signPnl(p.points)} (${signPnl(p.percent)}%)</span>`;
+}
+
+// ============ SIDEBAR (mobile) ============
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('open')}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open')}
+
+// ============ NAVIGATION ============
+function navigate(page){
+  closeSidebar();
+  currentNav=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el=document.getElementById('page-'+page);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.sidebar nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));
+  renderPage(page);
+  window.scrollTo(0,0);
+}
+function renderPage(page){
+  switch(page){
+    case'dashboard':renderDashboard();break;
+    case'open-calls':renderOpenCalls();break;
+    case'price-update':renderPriceUpdate();break;
+    case'history':renderHistory();break;
+    case'clients':renderClients();break;
+    case'settings':renderSettings();break;
+    case'new-call':renderNewCallForm();break;
+  }
+}
+
+// ============ DASHBOARD ============
+function renderDashboard(){
+  const open=getCalls({status:'Open'});
+  const allCalls=STORE.calls;
+  const todayCalls=allCalls.filter(c=>c.date_given&&c.date_given.slice(0,10)===new Date().toISOString().slice(0,10));
+  const closed=allCalls.filter(c=>c.status==='Closed');
+  const wins=closed.filter(c=>{const p=calcPnl(c,c.closed_price);return p.points!==null&&p.points>0});
+  const winRate=closed.length?Math.round(wins.length/closed.length*100):0;
+  const segCount={};
+  open.forEach(c=>{segCount[c.segment]=(segCount[c.segment]||0)+1});
+  let segHtml=Object.entries(segCount).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`<span class="tag tag-${k.toLowerCase()}" style="margin:1px">${k}</span> <span style="font-family:var(--mono);color:var(--text)">${v}</span>`).join(' ')||'<span style="color:var(--text-dim)">None</span>';
+
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card"><span class="num gold">${open.length}</span><span class="lbl">Open Calls</span></div>
+    <div class="stat-card"><span class="num gold">${todayCalls.length}</span><span class="lbl">Given Today</span></div>
+    <div class="stat-card"><span class="num ${winRate>=50?'win':'lose'}">${winRate}%</span><span class="lbl">Win Rate</span></div>
+    <div class="stat-card"><span class="num" style="font-size:14px;line-height:1.6">${segHtml}</span><span class="lbl">By Segment</span></div>`;
+
+  const wrap=document.getElementById('dashOpenCalls');
+  if(!open.length){wrap.innerHTML='<div class="empty-state"><div class="icon">&#128200;</div>No open calls yet.</div>';return;}
+  wrap.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>Stock</th><th>Segment</th><th>Dir</th><th>Entry</th><th>Current</th><th>P&amp;L</th><th>Days</th><th>Clients</th></tr></thead>
+    <tbody>${open.slice(0,10).map(c=>{
+      const p=calcPnl(c);const days=Math.floor((new Date()-new Date(c.date_given))/86400000);
+      const cc=getLinksForCall(c.call_id).length;
+      return `<tr><td><strong style="color:var(--text)">${c.stock_symbol}</strong>${c.stock_name?'<br><span style="font-size:11px;color:var(--text-dim)">'+c.stock_name+'</span>':''}</td>
+        <td><span class="tag tag-${c.segment.toLowerCase()}">${c.segment}</span></td>
+        <td><span class="tag tag-${c.direction.toLowerCase()}">${c.direction}</span></td>
+        <td style="font-family:var(--mono)">${money(c.entry_price)}</td>
+        <td style="font-family:var(--mono)">${c.current_price!==null?money(c.current_price):'-'}</td>
+        <td>${pnlDisplay(c)}</td>
+        <td>${days}</td>
+        <td>${cc}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    ${open.length>10?`<div style="text-align:center;padding:10px"><button class="btn btn-sm" onclick="navigate('open-calls')">View all ${open.length} open calls</button></div>`:''}`;
+}
+
+// ============ NEW CALL FORM ============
+function renderNewCallForm(){
+  const picker=document.getElementById('clientPicker');
+  const clients=getClients(true);
+  if(!clients.length){picker.innerHTML='<div style="color:var(--text-dim);font-size:13px">No active clients. <a href="#" onclick="navigate(\'clients\')">Add clients first.</a></div>';return;}
+  picker.innerHTML=clients.map(c=>
+    `<label><input type="checkbox" class="client-cb" value="${c.client_id}" onchange="updateClientPickCount()"> <strong style="color:var(--gold);font-family:var(--mono)">${c.client_code||'--'}</strong> ${c.name} <span style="color:var(--text-dim)">(${c.phone})</span></label>`
+  ).join('');
+  document.getElementById('fDateGiven').value=nowLocal();
+  updateClientPickCount();
+}
+function updateClientPickCount(){const n=document.querySelectorAll('.client-cb:checked').length;document.getElementById('clientPickCount').textContent=n+' selected';}
+function toggleClientPickAll(){const cbs=document.querySelectorAll('.client-cb');const all=Array.from(cbs).every(c=>c.checked);cbs.forEach(c=>c.checked=!all);updateClientPickCount();}
+function toggleClientActiveOnly(){const cbs=document.querySelectorAll('.client-cb');cbs.forEach(c=>c.checked=true);updateClientPickCount();}
+function toggleOptionsFields(){document.getElementById('optionsFields').style.display=document.getElementById('fSegment').value==='Options'?'block':'none';}
+function resetCallForm(){document.getElementById('callForm').reset();document.getElementById('fDateGiven').value=nowLocal();updateClientPickCount();toggleOptionsFields();}
+
+function submitCall(e){
+  e.preventDefault();
+  const selected=Array.from(document.querySelectorAll('.client-cb:checked')).map(c=>c.value);
+  if(!selected.length){showToast('Select at least one client.');return;}
+  const data={
+    stock_symbol:document.getElementById('fStockSymbol').value.trim(),
+    stock_name:document.getElementById('fStockName').value.trim(),
+    exchange:document.getElementById('fExchange').value,
+    segment:document.getElementById('fSegment').value,
+    call_basis:document.getElementById('fCallBasis').value,
+    direction:document.getElementById('fDirection').value,
+    entry:document.getElementById('fEntry').value,
+    sl:document.getElementById('fSL').value,
+    target:document.getElementById('fTarget').value,
+    target2:document.getElementById('fTarget2').value,
+    qty:document.getElementById('fQty').value,
+    date_given:document.getElementById('fDateGiven').value||now(),
+    rationale:document.getElementById('fRationale').value.trim(),
+    strike:document.getElementById('fStrike').value,
+    optionType:document.getElementById('fOptionType').value,
+    expiry:document.getElementById('fExpiry').value
+  };
+  if(!data.stock_symbol||!data.entry||!data.sl||!data.target){showToast('Fill all required fields.');return;}
+  const call=addCall(data);
+  const via=document.getElementById('fSentVia').value;
+  const notes=document.getElementById('fCallClientNotes').value.trim();
+  selected.forEach(cid=>addLink(call.call_id,cid,via,notes));
+  showToast('Call saved! Assigned to '+selected.length+' client(s).');
+  resetCallForm();
+}
+
+// ============ OPEN CALLS ============
+function renderOpenCalls(){
+  let calls=getCalls({status:'Open'});
+  const q=document.getElementById('openSearch').value.trim().toLowerCase();
+  const seg=document.getElementById('openSegmentFilter').value;
+  const basis=document.getElementById('openBasisFilter').value;
+  if(q){const cids=STORE.clients.filter(cl=>cl.name.toLowerCase().includes(q)||(cl.client_code||'').toLowerCase().includes(q)).map(cl=>cl.client_id);
+    const linkedCallIds=STORE.links.filter(l=>cids.includes(l.client_id)).map(l=>l.call_id);
+    calls=calls.filter(c=>c.stock_symbol.toLowerCase().includes(q)||c.stock_name.toLowerCase().includes(q)||linkedCallIds.includes(c.call_id));}
+  if(seg)calls=calls.filter(c=>c.segment===seg);
+  if(basis)calls=calls.filter(c=>c.call_basis===basis);
+
+  const wrap=document.getElementById('openCallsTableWrap');
+  if(!calls.length){wrap.innerHTML='<div class="empty-state"><div class="icon">&#9733;</div>No matching open calls.</div>';return;}
+  wrap.innerHTML=`<table>
+    <thead><tr><th>Stock</th><th>Seg</th><th>Basis</th><th>Dir</th><th>Entry</th><th>SL</th><th>Target</th><th>Curr</th><th>P&amp;L</th><th>Clients</th><th>Days</th><th></th></tr></thead>
+    <tbody>${calls.map(c=>{
+      const p=calcPnl(c);const days=Math.floor((new Date()-new Date(c.date_given))/86400000);
+      const links=getLinksForCall(c.call_id);const clientCount=links.length;
+      const openClients=links.filter(l=>l.client_status==='Open').length;
+      return `<tr>
+        <td><strong style="color:var(--text)">${c.stock_symbol}</strong></td>
+        <td><span class="tag tag-${c.segment.toLowerCase()}">${c.segment}</span></td>
+        <td><span class="tag tag-${c.call_basis.toLowerCase().replace('+','-')}">${c.call_basis==='Technical+Fundamental'?'T+F':c.call_basis}</span></td>
+        <td><span class="tag tag-${c.direction.toLowerCase()}">${c.direction}</span></td>
+        <td style="font-family:var(--mono)">${money(c.entry_price)}</td>
+        <td style="font-family:var(--mono)">${money(c.stop_loss)}</td>
+        <td style="font-family:var(--mono)">${money(c.target_price)}${c.target_2?'/'+money(c.target_2):''}</td>
+        <td><input type="number" class="inline-edit" value="${c.current_price!==null?c.current_price:''}" onchange="updatePrice('${c.call_id}',this.value)" step="0.01" placeholder="price"></td>
+        <td>${pnlDisplay(c)}</td>
+        <td>${openClients}/${clientCount}</td>
+        <td>${days}</td>
+        <td>
+          <button class="btn btn-sm" onclick="toggleExpand('${c.call_id}')" title="Clients">&#128101;</button>
+          <button class="btn btn-sm btn-success" onclick="showCloseCall('${c.call_id}')" title="Close">&#10003;</button>
+          <button class="btn btn-sm" onclick="shareWhatsApp('${c.call_id}')" title="Share">&#9993;</button>
+        </td>
+      </tr>
+      <tr class="expand-row" id="expand-${c.call_id}">
+        <td colspan="12">
+          <div class="mb-8 flex gap-8" style="gap:8px">
+            <button class="btn btn-sm btn-success" onclick="closeAllClientLinks('${c.call_id}')">Close All Clients</button>
+            <button class="btn btn-sm btn-primary" onclick="showAddClientToCall('${c.call_id}')">+ Add Client</button>
+          </div>
+          <table class="sub-table">
+            <thead><tr><th>Client</th><th>Status</th><th>Entry</th><th>Exit</th><th>P&amp;L (client)</th><th>Via</th><th>Notes</th><th></th></tr></thead>
+            <tbody>${links.map(l=>{
+              const cl=getClient(l.client_id);
+              const clientEntry=l.client_entry_price?n(l.client_entry_price):c.entry_price;
+              const clientExit=l.client_status==='Closed'?(l.client_exit_price?n(l.client_exit_price):c.closed_price):c.current_price;
+              return `<tr>
+                <td>${cl?'<span style="color:var(--gold);font-family:var(--mono)">'+cl.client_code+'</span> '+cl.name:'Unknown'}</td>
+                <td><span class="tag tag-${l.client_status.toLowerCase()}">${l.client_status}</span></td>
+                <td style="font-family:var(--mono)">
+                  ${l.client_status==='Open'
+                    ?`<input type="number" class="inline-edit" style="width:70px" value="${clientEntry!==null?clientEntry:''}" step="0.01" placeholder="entry" onchange="updateClientEntryPrice('${l.link_id}',this.value)">`
+                    :money(clientEntry)}
+                </td>
+                <td style="font-family:var(--mono)">${l.client_exit_price?money(l.client_exit_price):'-'}</td>
+                <td>${clientPnlDisplay(c,clientEntry,clientExit)}</td>
+                <td>${l.sent_via}</td>
+                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;color:var(--text-dim)">${l.client_notes||'-'}</td>
+                <td>${l.client_status==='Open'
+                  ?`<button class="btn btn-sm btn-success" onclick="showCloseClientLink('${l.link_id}','${c.call_id}')" title="Close client">&#10003;</button>`
+                  :`<span class="tag tag-closed">Closed</span>`}</td>
+              </tr>`;
+            }).join('')}</tbody></table>
+        </td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function toggleExpand(id){document.getElementById('expand-'+id).classList.toggle('open')}
+function updatePrice(callId,val){const c=getCall(callId);if(c){c.current_price=n(val);c.last_price_updated_at=now();saveState();}}
+
+function showAddClientToCall(callId){
+  const call=getCall(callId);if(!call)return;
+  document.getElementById('addClientToCallInfo').textContent=`${call.stock_symbol} ${call.direction} | Entry: ${money(call.entry_price)}`;
+  document.getElementById('addClientToCallTarget').value=callId;
+  const existing=getLinksForCall(callId).map(l=>l.client_id);
+  const clients=getClients(true).filter(c=>!existing.includes(c.client_id));
+  const picker=document.getElementById('addClientToCallPicker');
+  if(!clients.length){picker.innerHTML='<div style="color:var(--text-dim);font-size:13px;padding:8px">All active clients are already assigned.</div>';}
+  else{picker.innerHTML=clients.map(c=>`<label><input type="checkbox" class="add-client-cb" value="${c.client_id}"> <strong style="color:var(--gold);font-family:var(--mono)">${c.client_code||'--'}</strong> ${c.name} <span style="color:var(--text-dim)">(${c.phone})</span></label>`).join('');}
+  document.getElementById('addClientToCallModal').classList.add('open');
+}
+function toggleCallClientPickAll(){
+  const cbs=document.querySelectorAll('#addClientToCallPicker .add-client-cb');
+  const all=Array.from(cbs).every(c=>c.checked);
+  cbs.forEach(c=>c.checked=!all);
+}
+function toggleCallClientActiveOnly(){
+  document.querySelectorAll('#addClientToCallPicker .add-client-cb').forEach(c=>c.checked=true);
+}
+function confirmAddClientsToCall(){
+  const callId=document.getElementById('addClientToCallTarget').value;
+  if(!callId)return;
+  const selected=Array.from(document.querySelectorAll('#addClientToCallPicker .add-client-cb:checked')).map(c=>c.value);
+  if(!selected.length){showToast('Select at least one client.');return;}
+  selected.forEach(cid=>addLink(callId,cid,'WhatsApp',''));
+  closeModal('addClientToCallModal');
+  renderOpenCalls();
+  showToast('Added '+selected.length+' client(s) to call.');
+}
+function showCloseCall(callId){
+  const c=getCall(callId);
+  closeCallTarget=callId;
+  document.getElementById('closeCallInfo').textContent=`${c.stock_symbol} ${c.direction} | Entry: ${money(c.entry_price)} | Current: ${c.current_price!==null?money(c.current_price):'--'}`;
+  document.getElementById('fClosePrice').value=c.current_price!==null?c.current_price:'';
+  document.getElementById('closeCallModal').classList.add('open');
+}
+function confirmCloseCall(){
+  if(!closeCallTarget)return;
+  const reason=document.getElementById('fCloseReason').value;
+  const price=document.getElementById('fClosePrice').value;
+  if(!price){showToast('Enter closing price.');return;}
+  closeCall(closeCallTarget,reason,price);
+  closeModal('closeCallModal');
+  renderOpenCalls();
+  showToast('Call closed.');
+}
+function updateClientEntryPrice(linkId,val){
+  const l=STORE.links.find(x=>x.link_id===linkId);
+  if(l){l.client_entry_price=n(val);saveState();}
+}
+function closeAllClientLinks(callId){
+  const call=getCall(callId);if(!call)return;
+  const links=getLinksForCall(callId).filter(l=>l.client_status==='Open');
+  links.forEach(l=>{l.client_status='Closed';l.client_exit_price=call.current_price;l.client_exit_date=now();});
+  saveState();renderOpenCalls();showToast('Closed '+links.length+' client link(s).');
+}
+function showCloseClientLink(linkId,callId){
+  const call=getCall(callId);
+  const price=prompt('Exit price for this client:',call.current_price!==null?call.current_price:'');
+  if(price!==null&&price!==''){closeClientLink(linkId,price);renderOpenCalls();showToast('Client link closed.');}
+}
+function shareWhatsApp(callId){
+  const c=getCall(callId);if(!c)return;
+  const links=getLinksForCall(callId);
+  const clients=links.map(l=>{const cl=getClient(l.client_id);return cl?cl.client_code+' '+cl.name:'Unknown';});
+  const dir=c.direction==='Buy'?'BUY':'SELL';
+  const msg=`*Stock Call: ${c.stock_symbol}*%0A${dir} @ ${money(c.entry_price)}%0AStop Loss: ${money(c.stop_loss)}%0ATarget: ${money(c.target_price)}${c.target_2?' / '+money(c.target_2):''}%0ASegment: ${c.segment}%0ABasis: ${c.call_basis}%0A%0A${c.rationale?'Reason: '+c.rationale+'%0A':''}%0ACurrent Price: ${c.current_price!==null?money(c.current_price):'--'}%0AP&L: ${calcPnl(c).points!==null?signPnl(calcPnl(c).percent)+'%':''}%0A%0AClients: ${clients.join(', ')}`;
+  window.open(`https://wa.me/?text=${msg}`,'_blank');
+}
+
+// ============ PRICE UPDATE ============
+function renderPriceUpdate(){
+  const open=getCalls({status:'Open'});
+  const symbols=[...new Set(open.map(c=>c.stock_symbol))].sort();
+  const wrap=document.getElementById('priceUpdateList');
+  if(!symbols.length){wrap.innerHTML='<div class="empty-state"><div class="icon">&#9889;</div>No open calls to update.</div>';return;}
+  wrap.innerHTML=symbols.map(sym=>{
+    const callsFor=open.filter(c=>c.stock_symbol===sym);
+    const latestPrice=callsFor.find(c=>c.current_price!==null)?.current_price||'';
+    return `<div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1"><strong style="color:var(--text)">${sym}</strong><br><span style="font-size:12px;color:var(--text-dim)">${callsFor.length} open call(s)</span></div>
+      <input type="number" class="price-input" data-symbol="${sym}" value="${latestPrice!==null?latestPrice:''}" step="0.01" placeholder="Price">
+    </div>`;
+  }).join('');
+}
+function applyPriceUpdates(){
+  const inputs=document.querySelectorAll('.price-input');let count=0;
+  inputs.forEach(inp=>{
+    const sym=inp.dataset.symbol;const val=n(inp.value);
+    if(val===null)return;
+    const calls=STORE.calls.filter(c=>c.stock_symbol===sym&&c.status==='Open');
+    calls.forEach(c=>{c.current_price=val;c.last_price_updated_at=now();count++;});
+  });
+  saveState();showToast(`Updated ${count} call(s).`);renderPriceUpdate();renderDashboard();
+}
+
+// ============ HISTORY ============
+function renderHistory(){
+  let calls=STORE.calls.filter(c=>c.status==='Closed');
+  const q=document.getElementById('histSearch').value.trim().toLowerCase();
+  const seg=document.getElementById('histSegmentFilter').value;
+  const reason=document.getElementById('histReasonFilter').value;
+  const from=document.getElementById('histFrom').value;
+  const to=document.getElementById('histTo').value;
+  if(q)calls=calls.filter(c=>c.stock_symbol.toLowerCase().includes(q)||c.stock_name.toLowerCase().includes(q));
+  if(seg)calls=calls.filter(c=>c.segment===seg);
+  if(reason)calls=calls.filter(c=>c.close_reason===reason);
+  if(from)calls=calls.filter(c=>c.closed_date&&c.closed_date.slice(0,10)>=from);
+  if(to)calls=calls.filter(c=>c.closed_date&&c.closed_date.slice(0,10)<=to);
+  calls.sort((a,b)=>new Date(b.closed_date)-new Date(a.closed_date));
+
+  const total=calls.length;
+  const wins=calls.filter(c=>{const p=calcPnl(c,c.closed_price);return p.points!==null&&p.points>0});
+  const losses=calls.filter(c=>{const p=calcPnl(c,c.closed_price);return p.points!==null&&p.points<0});
+  const winRate=total?Math.round(wins.length/total*100):0;
+  const avgPnl=total?calls.reduce((s,c)=>{const p=calcPnl(c,c.closed_price);return s+(p.percent||0)},0)/total:0;
+  const best=total?calls.reduce((b,c)=>{const p=calcPnl(c,c.closed_price);return p.percent!==null&&(!b||p.percent>b.p)?{c,p:p.percent}:b;},null):null;
+  const worst=total?calls.reduce((w,c)=>{const p=calcPnl(c,c.closed_price);return p.percent!==null&&(!w||p.percent<w.p)?{c,p:p.percent}:w;},null):null;
+
+  const bySeg={};calls.forEach(c=>{if(!bySeg[c.segment])bySeg[c.segment]={w:0,t:0};bySeg[c.segment].t++;const p=calcPnl(c,c.closed_price);if(p.points!==null&&p.points>0)bySeg[c.segment].w++;});
+  const byBasis={};calls.forEach(c=>{if(!byBasis[c.call_basis])byBasis[c.call_basis]={w:0,t:0};byBasis[c.call_basis].t++;const p=calcPnl(c,c.closed_price);if(p.points!==null&&p.points>0)byBasis[c.call_basis].w++;});
+
+  document.getElementById('histStats').innerHTML=`
+    <div class="stat-card"><span class="num gold">${total}</span><span class="lbl">Closed Calls</span></div>
+    <div class="stat-card"><span class="num ${winRate>=50?'win':'lose'}">${winRate}%</span><span class="lbl">Win Rate</span></div>
+    <div class="stat-card"><span class="num ${avgPnl>=0?'win':'lose'}">${signPnl(avgPnl)}%</span><span class="lbl">Avg Return</span></div>
+    <div class="stat-card"><span class="num" style="font-size:14px;line-height:1.5">${best?'<span class="win">'+best.c.stock_symbol+' '+signPnl(best.p)+'%</span>':'-'}<br>${worst?'<span class="lose">'+worst.c.stock_symbol+' '+signPnl(worst.p)+'%</span>':'-'}</span><span class="lbl">Best / Worst</span></div>`;
+
+  let segStats=Object.entries(bySeg).map(([k,v])=>`${k}: ${v.w}/${v.t}`).join(' \u00b7 ');
+  let basisStats=Object.entries(byBasis).map(([k,v])=>`${k}: ${v.w}/${v.t}`).join(' \u00b7 ');
+  document.getElementById('histPerfNote').innerHTML=`<span style="color:var(--text-dim)">Segments: ${segStats}</span> &nbsp;&middot;&nbsp; <span style="color:var(--text-dim)">Basis: ${basisStats}</span>`;
+
+  const wrap=document.getElementById('histTableWrap');
+  if(!calls.length){wrap.innerHTML='<div class="empty-state"><div class="icon">&#128214;</div>No closed calls match your filters.</div>';return;}
+  wrap.innerHTML=`<table>
+    <thead><tr><th>Stock</th><th>Seg</th><th>Basis</th><th>Dir</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Reason</th><th>Opened</th><th>Closed</th><th></th></tr></thead>
+    <tbody>${calls.map(c=>{
+      return `<tr>
+        <td><strong style="color:var(--text)">${c.stock_symbol}</strong></td>
+        <td><span class="tag tag-${c.segment.toLowerCase()}">${c.segment}</span></td>
+        <td>${c.call_basis}</td>
+        <td><span class="tag tag-${c.direction.toLowerCase()}">${c.direction}</span></td>
+        <td style="font-family:var(--mono)">${money(c.entry_price)}</td>
+        <td style="font-family:var(--mono)">${money(c.closed_price)}</td>
+        <td>${pnlDisplay(c,c.closed_price)}</td>
+        <td><span class="tag" style="background:${c.close_reason==='Target Hit'||c.close_reason==='Target 2 Hit'?'rgba(47,174,139,0.12)':c.close_reason==='SL Hit'?'rgba(226,96,75,0.12)':'rgba(255,255,255,0.06)'};color:${c.close_reason==='Target Hit'||c.close_reason==='Target 2 Hit'?'var(--teal)':c.close_reason==='SL Hit'?'var(--coral)':'var(--text-dim)'}">${c.close_reason}</span></td>
+        <td style="font-size:12px;color:var(--text-dim)">${formatDate(c.date_given)}</td>
+        <td style="font-size:12px;color:var(--text-dim)">${formatDate(c.closed_date)}</td>
+        <td><button class="btn btn-sm" onclick="reopenCallFromHist('${c.call_id}')">Reopen</button></td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+}
+function reopenCallFromHist(id){if(confirm('Reopen this call?')){reopenCall(id);renderHistory();showToast('Call reopened.');}}
+
+// ============ CLIENTS ============
+function renderClients(){
+  const q=document.getElementById('clientSearch').value.trim().toLowerCase();
+  const showInactive=document.getElementById('showInactive').checked;
+  let clients=getClients();
+  if(!showInactive)clients=clients.filter(c=>c.active!==false);
+  if(q)clients=clients.filter(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q)||(c.email||'').toLowerCase().includes(q)||(c.client_code||'').toLowerCase().includes(q));
+  const wrap=document.getElementById('clientList');
+  if(!clients.length){wrap.innerHTML='<div class="empty-state"><div class="icon">&#128101;</div>No clients found.</div>';return;}
+  wrap.innerHTML=clients.map(c=>{
+    const links=getLinksForClient(c.client_id);
+    const totalCalls=links.length;
+    const closedCalls=links.filter(l=>{const call=getCall(l.call_id);return call&&call.status==='Closed'});
+    const wins=closedCalls.filter(l=>{const call=getCall(l.call_id);if(!call)return false;const p=calcClientPnl(call,l.client_entry_price,l.client_exit_price||call.closed_price);return p.points!==null&&p.points>0});
+    const wr=closedCalls.length?Math.round(wins.length/closedCalls.length*100):0;
+    return `<div class="card" style="margin-bottom:10px;padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:8px">
+        <div>
+          <strong style="color:var(--text)">${c.client_code||'--'}</strong> &mdash; ${c.name}${c.active===false?' <span class="tag" style="background:rgba(226,96,75,0.12);color:var(--coral)">Inactive</span>':''}
+          <div style="font-size:12px;color:var(--text-dim)">${c.phone}${c.whatsapp_opt_in?' <span style="color:var(--teal)">WA</span>':''}${c.email?' &middot; '+c.email:''}</div>
+          ${c.notes?`<div style="font-size:12px;color:var(--text-dim);margin-top:4px">${c.notes}</div>`:''}
+        </div>
+        <div style="text-align:right;font-size:12px;color:var(--text-soft)">
+          <div><strong style="color:var(--text)">${totalCalls}</strong> calls</div>
+          <div>${closedCalls.length} closed <span class="${wr>=50?'profit':'loss'}">(${wr}%)</span></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:4px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="editClient('${c.client_id}')">Edit</button>
+        <button class="btn btn-sm" onclick="showClientCalls('${c.client_id}')">Calls</button>
+        ${c.active!==false?`<button class="btn btn-sm btn-danger" onclick="deactivateClient('${c.client_id}')">Deactivate</button>`:
+          `<button class="btn btn-sm btn-success" onclick="reactivateClient('${c.client_id}')">Activate</button>`}
+        <button class="btn btn-sm btn-danger" onclick="deleteClient('${c.client_id}')" style="margin-left:4px">&#128465;</button>
+      </div>
+      <div id="clientCalls-${c.client_id}" style="display:none;margin-top:10px"></div>
+    </div>`;
+  }).join('');
+}
+
+function editClient(id){
+  const c=getClient(id);if(!c)return;
+  document.getElementById('clientModalTitle').textContent='Edit Client';
+  document.getElementById('fClientId').value=c.client_id;
+  document.getElementById('fClientCode').value=c.client_code||'';
+  document.getElementById('fClientName').value=c.name;
+  document.getElementById('fClientPhone').value=c.phone;
+  document.getElementById('fClientEmail').value=c.email||'';
+  document.getElementById('fWhatsappOpt').checked=c.whatsapp_opt_in!==false;
+  document.getElementById('fClientNotes').value=c.notes||'';
+  document.getElementById('fClientActive').checked=c.active!==false;
+  document.getElementById('clientActiveGroup').style.display='block';
+  document.getElementById('addClientModal').classList.add('open');
+}
+function showAddClientModal(){
+  document.getElementById('clientModalTitle').textContent='Add Client';
+  document.getElementById('fClientId').value='';
+  document.getElementById('fClientCode').value='';
+  document.getElementById('fClientName').value='';
+  document.getElementById('fClientPhone').value='';
+  document.getElementById('fClientEmail').value='';
+  document.getElementById('fWhatsappOpt').checked=true;
+  document.getElementById('fClientNotes').value='';
+  document.getElementById('fClientActive').checked=true;
+  document.getElementById('clientActiveGroup').style.display='none';
+  document.getElementById('addClientModal').classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+function saveClient(e){
+  e.preventDefault();
+  const id=document.getElementById('fClientId').value;
+  const data={client_code:document.getElementById('fClientCode').value.trim().toUpperCase(),name:document.getElementById('fClientName').value.trim(),phone:document.getElementById('fClientPhone').value.trim(),email:document.getElementById('fClientEmail').value.trim(),whatsapp_opt_in:document.getElementById('fWhatsappOpt').checked,notes:document.getElementById('fClientNotes').value.trim()};
+  if(!data.client_code||!data.name||!data.phone){showToast('Client ID, Name, and Phone required.');return;}
+  if(!id&&STORE.clients.find(function(c){return c.client_code===data.client_code})){showToast('Client ID already exists.');return;}
+  if(!id&&STORE.clients.find(function(c){return c.phone===data.phone})){showToast('Phone already exists.');return;}
+  if(id){
+    data.active=document.getElementById('fClientActive').checked;
+    updateClient(id,data);showToast('Client updated.');
+  }else{
+    addClient(data);showToast('Client added.');
+  }
+  closeModal('addClientModal');renderClients();
+}
+function deactivateClient(id){if(confirm('Deactivate this client?')){updateClient(id,{active:false});renderClients();showToast('Client deactivated.');}}
+function reactivateClient(id){updateClient(id,{active:true});renderClients();showToast('Client reactivated.');}
+
+function importClientsCSV(){document.getElementById('csvImportFile').click();}
+function processCSVImport(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var text=ev.target.result;
+      var lines=text.split('\n').filter(function(l){return l.trim();});
+      if(lines.length<2){showToast('CSV must have a header row + data rows.');return;}
+      var headers=lines[0].split(',').map(function(h){return h.trim().toLowerCase();});
+      var codeIdx=headers.indexOf('client id');if(codeIdx<0)codeIdx=headers.indexOf('clientcode');if(codeIdx<0)codeIdx=headers.indexOf('client_code');
+      var nameIdx=headers.indexOf('client name');if(nameIdx<0)nameIdx=headers.indexOf('name');
+      var phoneIdx=headers.indexOf('mobile no.');if(phoneIdx<0)phoneIdx=headers.indexOf('mobile');if(phoneIdx<0)phoneIdx=headers.indexOf('phone');if(phoneIdx<0)phoneIdx=headers.indexOf('mobile no');
+      var emailIdx=headers.indexOf('email id');if(emailIdx<0)emailIdx=headers.indexOf('email');
+      if(nameIdx<0||phoneIdx<0){showToast('CSV must have \"Client Name\" and \"Mobile No.\" columns.');return;}
+      var added=0,skipped=0;
+      for(var i=1;i<lines.length;i++){
+        var cols=parseCSVLine(lines[i]);
+        var code=codeIdx>=0?(cols[codeIdx]||'').trim().toUpperCase():'';
+        var name=(cols[nameIdx]||'').trim();
+        var phone=(cols[phoneIdx]||'').trim().replace(/[\s\-\(\)]/g,'');
+        if(!name||!phone)continue;
+        if(STORE.clients.find(function(c){return c.phone===phone})){skipped++;continue;}
+        if(code&&STORE.clients.find(function(c){return c.client_code===code})){skipped++;continue;}
+        var email=emailIdx>=0?(cols[emailIdx]||'').trim():'';
+        addClient({client_code:code,name:name,phone:phone,email:email,whatsapp_opt_in:true,notes:''});
+        added++;
+      }
+      renderClients();
+      showToast('Added '+added+' client(s)'+(skipped?' ('+skipped+' duplicates skipped).':'.'));
+    }catch(err){showToast('Error reading CSV: '+err.message);}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+function parseCSVLine(line){
+  var result=[],current='',inQuotes=false;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i];
+    if(inQuotes){if(ch=='"'){if(i+1<line.length&&line[i+1]=='"'){current+='"';i++;}else{inQuotes=false;}}else{current+=ch;}}
+    else{if(ch=='"'){inQuotes=true;}else if(ch==','){result.push(current);current='';}else{current+=ch;}}
+  }
+  result.push(current);
+  return result;
+}
+function exportClientsCSV(){
+  var csv='Client ID,Client Name,Mobile No.,Email ID\n';
+  STORE.clients.forEach(function(c){
+    var code=c.client_code?c.client_code:'';
+    var name='"'+c.name.replace(/"/g,'""')+'"';
+    var phone=c.phone;
+    var email=c.email?'"'+c.email.replace(/"/g,'""')+'"':'';
+    csv+=code+','+name+','+phone+','+email+'\n';
+  });
+  var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='clients_export_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.csv';
+  a.click();URL.revokeObjectURL(a.href);showToast('Exported '+STORE.clients.length+' client(s).');
+}
+function downloadSampleCSV(){
+  var csv='Client ID,Client Name,Mobile No.,Email ID\nRAM001,"Ramesh Sharma",9876543210,ramesh@example.com\nPRI001,"Priya Patel",9876543211,priya@example.com\nAMI001,"Amit Singh",9876543212,amit@example.com';
+  var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='sample_clients.csv';
+  a.click();URL.revokeObjectURL(a.href);
+}
+
+function showClientCalls(clientId){
+  const div=document.getElementById('clientCalls-'+clientId);
+  if(div.style.display!=='none'){div.style.display='none';return;}
+  const links=getLinksForClient(clientId);
+  if(!links.length){div.innerHTML='<div style="font-size:13px;color:var(--text-dim);padding:8px">No calls yet.</div>';div.style.display='block';return;}
+  div.innerHTML=`<table class="sub-table">
+    <thead><tr><th>Stock</th><th>Dir</th><th>Entry</th><th>Status</th><th>Exit</th><th>P&amp;L (client)</th><th>Via</th></tr></thead>
+    <tbody>${links.map(l=>{
+      const call=getCall(l.call_id);if(!call)return '';
+      const clientEntry=l.client_entry_price||call.entry_price;
+      const clientExit=l.client_status==='Closed'?(l.client_exit_price||call.closed_price):call.current_price;
+      return `<tr>
+        <td style="color:var(--text)">${call.stock_symbol}</td>
+        <td><span class="tag tag-${call.direction.toLowerCase()}">${call.direction}</span></td>
+        <td style="font-family:var(--mono)">${money(clientEntry)}</td>
+        <td><span class="tag tag-${l.client_status.toLowerCase()}">${l.client_status}</span></td>
+        <td style="font-family:var(--mono)">${l.client_exit_price?money(l.client_exit_price):'-'}</td>
+        <td>${clientPnlDisplay(call,clientEntry,clientExit)}</td>
+        <td>${l.sent_via}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  div.style.display='block';
+}
+
+// ============ SETTINGS ============
+function renderSettings(){
+  const s=document.getElementById('dataSummary');
+  s.innerHTML=`<div>Clients: ${STORE.clients.length} (${STORE.clients.filter(c=>c.active!==false).length} active)</div>
+    <div>Calls: ${STORE.calls.length} (${STORE.calls.filter(c=>c.status==='Open').length} open, ${STORE.calls.filter(c=>c.status==='Closed').length} closed)</div>
+    <div>Links: ${STORE.links.length}</div>`;
+}
+
+// ============ EXPORT / IMPORT ============
+function exportData(){
+  const data={exported:now(),clients:STORE.clients,calls:STORE.calls,links:STORE.links};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='stock_call_tracker_backup_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.json';
+  a.click();URL.revokeObjectURL(a.href);showToast('Backup exported.');
+}
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!data.clients||!data.calls||!data.links){showToast('Invalid backup file.');return;}
+      if(!confirm('This will replace ALL local data. Continue?'))return;
+      STORE.clients=data.clients;STORE.calls=data.calls;STORE.links=data.links;
+      saveState();navigate(currentNav);showToast('Data imported.');
+    }catch(err){showToast('Error importing: '+err.message);}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+function clearAllData(){
+  if(!confirm('Delete ALL data? This cannot be undone.'))return;
+  if(!confirm('Are you sure? All data will be permanently removed.'))return;
+  STORE.clients=[];STORE.calls=[];STORE.links=[];
+  saveState();navigate(currentNav);showToast('All data cleared.');
+}
+
+// ============ TOAST ============
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ============ LIVE PRICES ============
+var sct_refreshTimer=null;
+
+async function sct_fetchLivePrices(){
+  var btn=document.querySelector('[onclick*="sct_fetchLivePrices"]');
+  if(btn){btn.textContent='⟳ Refreshing...';btn.disabled=true;}
+  try{
+    var symbols=[];
+    STORE.calls.forEach(function(c){if(c.stock_symbol&&symbols.indexOf(c.stock_symbol)<0)symbols.push(c.stock_symbol);});
+    if(!symbols.length){showToast('No calls to update.');return;}
+    var resp=await fetch('/api/prices?symbols='+symbols.join(','));
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    var prices=await resp.json();
+    var count=0,failCount=0;
+    symbols.forEach(function(sym){
+      var p=prices[sym];
+      if(p!==undefined&&p!==null){
+        STORE.calls.forEach(function(c){if(c.stock_symbol===sym){c.current_price=p;c.last_price_updated_at=new Date().toISOString();count++;}});
+      }else{failCount++;}
+    });
+    if(count)saveState();
+    document.getElementById('liveInfo').textContent='Updated '+new Date().toLocaleTimeString();
+    renderPage(currentNav);
+    showToast('Updated '+count+' call(s).'+(failCount?' ('+failCount+' unavailable)':''));
+  }catch(e){
+    showToast('Live fetch failed');
+    document.getElementById('liveInfo').textContent='Failed '+new Date().toLocaleTimeString();
+  }finally{
+    if(btn){btn.textContent='🔄 Live';btn.disabled=false;}
+  }
+}
+
+function sct_startLiveRefresh(){
+  if(sct_refreshTimer)clearInterval(sct_refreshTimer);
+  sct_refreshTimer=setInterval(sct_fetchLivePrices,300000);
+}
+
+// ============ STOCK AUTOCOMPLETE ============
+var sct_searchTimer=null,sct_searchIdx=-1,sct_searchResults=[];
+
+// Built-in stock DB (fallback when API unavailable)
+var sct_stockDB=[["RELIANCE","Reliance Industries"],["TCS","Tata Consultancy Services"],["HDFCBANK","HDFC Bank"],["INFY","Infosys"],["ICICIBANK","ICICI Bank"],["HINDUNILVR","Hindustan Unilever"],["ITC","ITC"],["SBIN","State Bank of India"],["BHARTIARTL","Bharti Airtel"],["KOTAKBANK","Kotak Mahindra Bank"],["BAJFINANCE","Bajaj Finance"],["LT","Larsen & Toubro"],["WIPRO","Wipro"],["AXISBANK","Axis Bank"],["TITAN","Titan Company"],["ASIANPAINT","Asian Paints"],["MARUTI","Maruti Suzuki"],["SUNPHARMA","Sun Pharma"],["HCLTECH","HCL Technologies"],["NTPC","NTPC"],["POWERGRID","Power Grid"],["M&M","Mahindra & Mahindra"],["ULTRACEMCO","UltraTech Cement"],["TRENT","Trent"],["ADANIENT","Adani Enterprises"],["ADANIPORTS","Adani Ports"],["BAJAJFINSV","Bajaj Finserv"],["CIPLA","Cipla"],["COALINDIA","Coal India"],["DRREDDY","Dr Reddy's Labs"],["EICHERMOT","Eicher Motors"],["GRASIM","Grasim Industries"],["HDFCLIFE","HDFC Life Insurance"],["HEROMOTOCO","Hero MotoCorp"],["HINDALCO","Hindalco Industries"],["INDUSINDBK","IndusInd Bank"],["JSWSTEEL","JSW Steel"],["NESTLEIND","Nestle India"],["ONGC","ONGC"],["SBILIFE","SBI Life Insurance"],["SHREECEM","Shree Cement"],["TATACONSUM","Tata Consumer"],["TATAMOTORS","Tata Motors"],["TATASTEEL","Tata Steel"],["TECHM","Tech Mahindra"],["BPCL","BPCL"],["BRITANNIA","Britannia"],["BEL","Bharat Electronics"],["BAJAJ-AUTO","Bajaj Auto"],["APOLLOHOSP","Apollo Hospitals"],["DIVISLAB","Divis Labs"],["DABUR","Dabur India"],["MARICO","Marico"],["PIDILITIND","Pidilite Industries"],["HAVELS","Havells India"],["ICICIPRULI","ICICI Prudential"],["ICICIGI","ICICI Lombard"],["SRTRANSFIN","Shriram Finance"],["TORNTPHARM","Torrent Pharma"],["TATAPOWER","Tata Power"],["GODREJCP","Godrej Consumer"],["BERGER","Berger Paints"],["AUBANK","AU Small Finance Bank"],["FEDERALBNK","Federal Bank"],["CANBK","Canara Bank"],["PNB","PNB"],["BANKBARODA","Bank of Baroda"],["IDFCFIRSTB","IDFC First Bank"],["BANDHANBNK","Bandhan Bank"],["YESBANK","Yes Bank"],["SAIL","SAIL"],["VEDL","Vedanta"],["IOC","Indian Oil Corp"],["GAIL","GAIL India"],["HINDZINC","Hindustan Zinc"],["JINDALSTEL","Jindal Steel"],["BIOCON","Biocon"],["LUPIN","Lupin"],["AUROPHARMA","Aurobindo Pharma"],["PEL","Piramal Enterprises"],["MUTHOOTFIN","Muthoot Finance"],["RECLTD","REC"],["PFC","PFC"],["NHPC","NHPC"],["IRFC","IRFC"],["CONCOR","Container Corp"],["ZOMATO","Zomato"],["PERSISTENT","Persistent Systems"],["LTIM","LTIMindtree"],["COFORGE","Coforge"],["LALPATHLAB","Dr Lal PathLabs"],["METROPOLIS","Metropolis Healthcare"],["APOLLOTYRE","Apollo Tyres"],["BATA","Bata India"],["BHARATFORG","Bharat Forge"],["CUMMINSIND","Cummins India"],["ESCORTS","Escorts Kubota"],["LICHSGFIN","LIC Housing Finance"],["MRF","MRF"],["PAGEIND","Page Industries"],["SIEMENS","Siemens"],["VOLTAS","Voltas"],["AMBUJACEM","Ambuja Cements"],["ACC","ACC"],["ABBOTINDIA","Abbott India"],["ALKEM","Alkem Laboratories"],["HAL","HAL"],["IRCTC","IRCTC"],["BHEL","BHEL"],["DEEPAKNTR","Deepak Nitrite"],["JUBLFOOD","Jubilant FoodWorks"],["COLPAL","Colgate Palmolive"],["NATIONALUM","National Aluminium"],["NMDC","NMDC"],["IEX","IEX"],["GODREJPROP","Godrej Properties"],["DLF","DLF"],["OBEROIRLTY","Oberoi Realty"],["PIDILITIND","Pidilite Industries"],["ABCAPITAL","Aditya Birla Capital"],["IDEA","Vodafone Idea"],["ZEEL","Zee Entertainment"],["SUNTV","Sun TV Network"],["NAUKRI","Info Edge"],["INDIAMART","IndiaMART InterMESH"],["PAYTM","One 97 Communications"],["DIXON","Dixon Technologies"],["BANKNIFTY","Nifty Bank"],["NIFTY","Nifty 50"],["FINNIFTY","Nifty Financial Services"],["MIDCAPNIFTY","Nifty Midcap 100"],["SENSEX","BSE Sensex"],["GOLD","Gold"],["SILVER","Silver"],["CRUDEOIL","Crude Oil"],["NATURALGAS","Natural Gas"]];
+
+function sct_searchLocalStock(q){
+  var up=q.toUpperCase(),res=[];
+  for(var i=0;i<sct_stockDB.length;i++){
+    var sym=sct_stockDB[i][0],name=sct_stockDB[i][1];
+    if(sym.indexOf(up)===0||name.toUpperCase().indexOf(up)>=0)
+      res.push({symbol:sym,name:name});
+  }
+  return res.sort(function(a,b){
+    var aP=a.symbol.indexOf(up)===0?0:1;
+    var bP=b.symbol.indexOf(up)===0?0:1;
+    if(aP!==bP)return aP-bP;
+    return a.symbol.localeCompare(b.symbol);
+  }).slice(0,12);
+}
+
+function sct_renderDropdown(results,dropdown){
+  var html='';
+  results.forEach(function(r,i){
+    html+='<div class="autocomplete-item" data-idx="'+i+'" data-sym="'+r.symbol+'" data-name="'+(r.name||'').replace(/"/g,'&quot;')+'">'+
+      '<span class="as-sym">'+r.symbol+'</span><span class="as-name">'+(r.name||'')+'</span></div>';
+  });
+  dropdown.innerHTML=html;
+  if(results.length)dropdown.classList.add('open');else dropdown.classList.remove('open');
+  sct_searchIdx=-1;
+}
+
+function sct_initAutocomplete(){
+  var input=document.getElementById('fStockSymbol');
+  if(!input)return;
+  var wrap=input.parentElement;
+  if(!wrap.classList.contains('autocomplete-wrap'))return;
+  var dropdown=document.createElement('div');
+  dropdown.className='autocomplete-dropdown';
+  wrap.appendChild(dropdown);
+
+  input.addEventListener('input',function(){
+    clearTimeout(sct_searchTimer);
+    var q=this.value.trim();
+    if(q.length<2){dropdown.classList.remove('open');dropdown.innerHTML='';return;}
+    sct_searchTimer=setTimeout(async function(){
+      // Fallback: try API first, then local DB
+      try{
+        var resp=await fetch('/api/search?q='+encodeURIComponent(q));
+        if(resp.ok){
+          var data=await resp.json();
+          if(data&&data.length){sct_renderDropdown(data,dropdown);return;}
+        }
+      }catch(e){}
+      // API failed or empty — use local DB
+      sct_renderDropdown(sct_searchLocalStock(q),dropdown);
+    },300);
+  });
+
+  dropdown.addEventListener('click',function(e){
+    var item=e.target.closest('.autocomplete-item');
+    if(item)sct_pickAutocomplete(item.dataset.sym,item.dataset.name);
+  });
+
+  input.addEventListener('keydown',function(e){
+    var items=dropdown.querySelectorAll('.autocomplete-item');
+    if(!items.length)return;
+    if(e.key==='ArrowDown'){e.preventDefault();sct_searchIdx=Math.min(sct_searchIdx+1,items.length-1);sct_highlightItem(items);}
+    else if(e.key==='ArrowUp'){e.preventDefault();sct_searchIdx=Math.max(sct_searchIdx-1,0);sct_highlightItem(items);}
+    else if(e.key==='Enter'&&sct_searchIdx>=0){e.preventDefault();var it=items[sct_searchIdx];sct_pickAutocomplete(it.dataset.sym,it.dataset.name);}
+    else if(e.key==='Escape'){dropdown.classList.remove('open');}
+  });
+
+  document.addEventListener('click',function(e){if(!wrap.contains(e.target))dropdown.classList.remove('open');});
+}
+
+function sct_highlightItem(items){
+  items.forEach(function(item,i){item.classList.toggle('selected',i===sct_searchIdx);});
+  if(items[sct_searchIdx])items[sct_searchIdx].scrollIntoView({block:'nearest'});
+}
+
+function sct_pickAutocomplete(sym,name){
+  document.getElementById('fStockSymbol').value=sym;
+  var nameInput=document.getElementById('fStockName');
+  if(nameInput)nameInput.value=name;
+  var dd=document.querySelector('.autocomplete-dropdown');
+  if(dd)dd.classList.remove('open');
+}
+
+// ============ INIT ============
+loadState();
+
+renderDashboard();
+sct_initAutocomplete();
+sct_startLiveRefresh();
+// Initial live price fetch (delay slightly so page loads first)
+if(STORE.calls.length)setTimeout(sct_fetchLivePrices,2000);
+
+// Event delegation for nav clicks (fallback for onclick)
+document.getElementById('mainNav').addEventListener('click',function(e){
+  var a=e.target.closest('a[data-page]');
+  if(a){e.preventDefault();navigate(a.dataset.page);}
+});
+</script>
+</body>
+</html>
